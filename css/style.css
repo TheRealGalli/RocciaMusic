@@ -87,7 +87,6 @@ a{color:inherit}
 .header-socials{display:flex; align-items:center; gap:14px; justify-content:flex-end; grid-column:3}
 .header-socials a{display:inline-flex; align-items:center; justify-content:center; color:#042b12; transition:color 0.2s ease, transform 0.2s ease; text-decoration:none; line-height:1}
 .header-socials a:hover, .header-socials a:focus-visible{color:#ffffff; transform:scale(1.15)}
-.header-socials .link-games{font-size:22px}
 
 /* Lightning canvas */
 .fx-lightning{position:absolute; inset:0; z-index:2; pointer-events:none; mix-blend-mode:screen; opacity:.9;}
