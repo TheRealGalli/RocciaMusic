@@ -14,4 +14,4 @@ I test controllano anche l’assenza di aggiornamenti dei caratteri durante lo s
 
 Revisione delle copertine 03: Le scaglie mostra un drago rosso metallico dietro lo strumento; Le ali conserva le grandi ali superiori e laterali lasciando vuota la zona sotto la macchina. Radici tecnologiche, tentacoli neri e sigillo alchemico restano nella versione precedente approvata.
 
-SUPERPERSONA - Il Sigillo (outro), traccia 24, è ascoltabile dal 5 dicembre 2026 e mostra sotto il player la targhetta “Beat inedito” (`.track-badge`), perché la base è originale. La targhetta va messa solo sui brani pubblicati con beat inedito: tutti i brani sono inediti, ma non tutti i beat lo sono. Le schede non ancora disponibili mantengono la scritta “Inedito”.
+SUPERPERSONA - Il Sigillo (outro), traccia 24, è ascoltabile dal 5 dicembre 2026 e mostra sotto il player la targhetta “Beat inedito” (`.track-badge`), perché la base è originale. Tutti i brani sono inediti, ma non tutti i beat lo sono: la targhetta segnala i beat originali. Anche le 11 schede non ancora disponibili mostrano “Beat inedito”.
