@@ -98,7 +98,7 @@ try {
     await command('Page.navigate', { url: `http://127.0.0.1:${port}/${suffix}` });
     const match = /^brani\/([^/]+)\/$/.exec(suffix);
     const expected = `http://127.0.0.1:${port}/${match ? '?track=' + match[1] : suffix}`;
-    await until(`location.href === ${JSON.stringify(expected)} && document.readyState === 'complete' && document.querySelectorAll('.track-share-btn').length === 12`);
+    await until(`location.href === ${JSON.stringify(expected)} && document.readyState === 'complete' && document.querySelectorAll('.track-share-btn').length === 13`);
   };
   await command('Runtime.enable');
   await command('Page.enable');
@@ -127,20 +127,20 @@ try {
   ` });
   await navigate();
   console.log('Mobile home and share controls loaded');
-  assert.equal(await evaluate('document.title'), 'SUPERPERSONA | RocciaMusic.com');
+  assert.equal(await evaluate('document.title'), 'RocciaMusic.com');
   assert.equal(await evaluate('Array.from(document.querySelectorAll(".track-audio")).filter(a => !a.paused).length'), 0, 'No audio on ordinary visit');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'Mobile page fits');
   assert.equal(await evaluate('document.querySelectorAll("audio").length'), 1, 'Only one live music element; track definitions stay inert');
   assert.equal(await evaluate('document.querySelector("#music-audio").getAttribute("src")'), null, 'No MP3 is loaded before a selection');
   assert.equal(await evaluate('document.querySelector(".giradischi-item").dataset.trackId'), 'models-intro', 'Models opens the album');
   assert.equal(await evaluate('document.querySelector("[data-track-id=models-intro] .track-time-duration").textContent'), '2:50');
-  assert.equal(await evaluate('document.querySelectorAll(".track-download-btn").length'), 12, 'Every track has a download link');
+  assert.equal(await evaluate('document.querySelectorAll(".track-download-btn").length'), 13, 'Every track has a download link');
   const download = await evaluate('({href:document.querySelector(".track-download-btn").href, name:document.querySelector(".track-download-btn").download})');
   assert.equal(download.name, 'Models - Il Cazzo(intro).mp3');
   assert.equal((await fetch(download.href, {method:'HEAD'})).status, 200, 'The Models MP3 download is reachable');
   assert.equal(await evaluate('document.querySelector("[data-track-id=fake-rete-neurale] .track-time-duration").textContent'), '3:02', 'Durations are visible without downloading every MP3');
   assert.equal(await evaluate('document.querySelector(".album-legend")'), null, 'Only the album heading remains');
-  assert.equal(await evaluate('document.querySelectorAll("[data-unreleased] .track-play-btn:disabled").length'), 12, 'All unreleased players are inert');
+  assert.equal(await evaluate('document.querySelectorAll("[data-unreleased] .track-play-btn:disabled").length'), 11, 'All unreleased players are inert');
   await evaluate('document.querySelector("[data-track-id=inedito-01]").scrollIntoView({block:"center"})');
   await until('/^[0-9]:[0-5][0-9]$/.test(document.querySelector("[data-track-id=inedito-01] [data-scramble=time]").textContent)');
   const titleMotion = await evaluate('document.querySelector("[data-track-id=inedito-01] [data-scramble=title]").textContent');
@@ -270,9 +270,9 @@ try {
   // All incoming links retain the tap-to-play fallback under Safari-style policy.
   const ids = await evaluate('Array.from(document.querySelectorAll(".giradischi-item:not([data-unreleased])"), item => item.dataset.trackId)');
   assert.equal(await evaluate('document.querySelectorAll(".giradischi-item").length'), 24, 'Complete album has 24 artworks');
-  assert.equal(await evaluate('document.querySelectorAll("[data-unreleased]").length'), 12, '12 unreleased tracks');
+  assert.equal(await evaluate('document.querySelectorAll("[data-unreleased]").length'), 11, "11 unreleased tracks");
   assert.equal(await evaluate('document.querySelectorAll("[data-unreleased] .track-play-btn:not(:disabled), [data-unreleased] .track-source, [data-unreleased] .track-share-btn").length'), 0, 'Unavailable tracks cannot play or share');
-  assert.equal(await evaluate('document.querySelectorAll(".cipher-title").length'), 10, '10 unannounced titles are masked');
+  assert.equal(await evaluate('document.querySelectorAll(".cipher-title").length'), 9, '9 unannounced titles are masked');
   console.log('Player seek, next track and MediaSession verified');
   for (const id of ids) {
     await navigate(`brani/${id}/`);
@@ -284,7 +284,7 @@ try {
     assert.equal(await evaluate('document.querySelector("#music-audio").dataset.track'), id);
     assert.equal(await evaluate('navigator.mediaSession.metadata.artwork[0].src'), `http://127.0.0.1:${port}/giradischi/artwork/${id}.jpg`);
   }
-  console.log('All 12 incoming track links verified');
+  console.log('All 13 incoming track links verified');
   // Simulated autoplay rejection, followed by an explicit tap; real audio still plays.
   const injection = await command('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__blockAudio = true;
@@ -336,7 +336,7 @@ try {
   shot = await command('Page.captureScreenshot', { format: 'png' });
   await writeFile('/tmp/rocciamusic-desktop-album.png', Buffer.from(shot.data, 'base64'));
   assert.equal(exceptions.length, 0, JSON.stringify(exceptions));
-  console.log('PASS: direct native URL sharing, 12 deep links, mobile layout, one unlocked audio element, real end-to-next, lock-screen play/pause/seek/next/previous, reachable 512px artwork, simulated standby, autoplay fallback and no JavaScript errors.');
+  console.log('PASS: direct native URL sharing, 13 deep links, mobile layout, one unlocked audio element, real end-to-next, lock-screen play/pause/seek/next/previous, reachable 512px artwork, simulated standby, autoplay fallback and no JavaScript errors.');
   console.log('Screenshot: /tmp/rocciamusic-mobile-sharing.png');
 } finally {
   if (socket) socket.close();

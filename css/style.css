@@ -403,7 +403,7 @@ a{color:inherit}
 .giradischi-item.is-unreleased { cursor:default; padding-top:44px; }
 .is-unreleased .track-title { flex-wrap:wrap; column-gap:.4em; }
 .cipher-title { display:inline-block; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; width:6.5ch; font-size:.95em; white-space:nowrap; }
-.track-unavailable { margin:9px 0 0; color:#999; font-size:.65rem; text-align:center; letter-spacing:.16em; text-transform:uppercase; }
+.track-unavailable, .track-badge { margin:9px 0 0; color:#999; font-size:.65rem; text-align:center; letter-spacing:.16em; text-transform:uppercase; }
 .track-play-btn:disabled { cursor:default; }
 .track-player-unreleased .track-progress-bar { cursor:default; height:6px; background:rgba(255,255,255,.1); }
 .track-time-display { color:#aaa; }

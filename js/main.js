@@ -27,6 +27,18 @@
   let wantsPlayback = false;
   let playRequest = 0;
   let lastSyncSec = -1;
+  // Self-healing: a mobile network or Bluetooth hiccup must not silently end the session.
+  const STALL_LIMIT_MS = 15000;
+  const MAX_RECOVERIES = 4;
+  let recoveries = 0;
+  let lastProgressAt = 0;
+  let lastProgressTime = -1;
+  let prefetchedFor = null;
+  let recoveredAt = 0;
+  let retryTimer = null;
+  let sourceBroken = false; // Gave up on this load: the next Play must start a fresh one.
+  const clearRetry = () => { clearTimeout(retryTimer); retryTimer = null; };
+  const markProgress = () => { lastProgressAt = Date.now(); lastProgressTime = audio.currentTime; };
 
   const renderProgress = (track) => {
     if (track.fill) track.fill.style.width = `${track.duration ? Math.min(100, track.position / track.duration * 100) : 0}%`;
@@ -112,6 +124,7 @@
   const pause = () => {
     wantsPlayback = false;
     ++playRequest;
+    clearRetry();
     audio.pause();
     if (currentTrack) updatePlayState(currentTrack, false);
     setPlaybackState('paused');
@@ -121,6 +134,7 @@
   const playTrack = (track, restart = false) => {
     if (!track) return;
     preparePlayback();
+    clearRetry();
     const request = ++playRequest;
     if (currentTrack !== track) {
       if (currentTrack) {
@@ -135,13 +149,21 @@
       audio.preload = 'auto';
       audio.load();
       lastSyncSec = -1;
+    } else if (audio.error || sourceBroken) {
+      // A failed or dead load cannot recover by itself: reload the same song at its position.
+      pendingSeek = restart ? 0 : (pendingSeek ?? track.position);
+      audio.src = track.src;
+      audio.load();
     } else if (restart || audio.ended) {
       pendingSeek = 0;
       track.position = 0;
     }
     wantsPlayback = true;
+    recoveries = 0;
+    sourceBroken = false;
     track.item.querySelector('.track-playback-error')?.remove();
     applyPendingSeek();
+    markProgress();
     setMediaSession();
     // Call in the original tap/transport/ended handler, without an async prefetch.
     audio.play().catch((error) => {
@@ -152,6 +174,71 @@
       showPlaybackError(track, error);
     });
   };
+  const failPlayback = (track, error) => {
+    clearRetry();
+    wantsPlayback = false;
+    ++playRequest;
+    sourceBroken = true;
+    if (!audio.paused) audio.pause();
+    updatePlayState(track, false);
+    setPlaybackState('paused');
+    showPlaybackError(track, error);
+  };
+  // Reload the same source at the saved position on the element already unlocked by
+  // the first tap: iOS and Android allow it in standby, like the automatic next track.
+  const reload = () => {
+    const track = currentTrack;
+    preparePlayback();
+    recoveries += 1;
+    recoveredAt = Date.now();
+    const request = ++playRequest;
+    if (pendingSeek == null) pendingSeek = track.position;
+    audio.src = track.src;
+    audio.load();
+    markProgress();
+    audio.play().catch((error) => {
+      if (request !== playRequest || error?.name === 'AbortError') return;
+      failPlayback(track, error);
+    });
+  };
+  // true: a retry ran or is scheduled. false: no retries left, the caller shows the error.
+  // The first retry is immediate (timers may be frozen in standby), later ones back off.
+  const recover = () => {
+    if (!currentTrack || !wantsPlayback) return false;
+    if (retryTimer) return true;
+    if (recoveries >= MAX_RECOVERIES) return false;
+    if (!recoveries) { reload(); return true; }
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      if (!currentTrack || !wantsPlayback) return;
+      // Healed by itself while waiting: do not interrupt music that is playing again.
+      if (!audio.error && !audio.paused && audio.readyState >= 3) return;
+      reload();
+    }, 1500 * (recoveries + 1));
+    return true;
+  };
+  // Playback that "plays" without advancing is a stalled download: retry it.
+  const checkStall = () => {
+    if (!currentTrack || !wantsPlayback || audio.paused || audio.ended) return;
+    if (audio.currentTime !== lastProgressTime) { markProgress(); return; }
+    if (Date.now() - lastProgressAt > STALL_LIMIT_MS && audio.readyState < 3 && !recover()) failPlayback(currentTrack);
+  };
+  setInterval(checkStall, 3000);
+  // Warm the CDN and connection for the next song, so the automatic change in standby
+  // does not start from a cold request. Only the beginning: no whole-album downloads.
+  const prefetchNext = () => {
+    if (!currentTrack || prefetchedFor === currentTrack || !Number.isFinite(audio.duration)) return;
+    if (audio.duration - audio.currentTime > 30 || navigator.connection?.saveData) return;
+    prefetchedFor = currentTrack;
+    const next = tracks[(tracks.indexOf(currentTrack) + 1) % tracks.length];
+    if (!next || next === currentTrack || typeof fetch !== 'function') return;
+    try {
+      fetch(next.src, { headers: { Range: 'bytes=0-393215' }, priority: 'low' })
+        .then((response) => (response.status === 206 ? response.arrayBuffer() : response.body?.cancel()))
+        .catch(() => {});
+    } catch (_) {}
+  };
+
   const advance = (offset) => {
     if (!tracks.length) return;
     const index = currentTrack ? tracks.indexOf(currentTrack) : (offset > 0 ? -1 : 0);
@@ -205,6 +292,12 @@
   });
   audio.addEventListener('timeupdate', () => {
     if (!currentTrack || !audio.readyState) return;
+    if (audio.currentTime !== lastProgressTime) {
+      // Steady progress after a retry means the connection is healthy again.
+      if (recoveries && Date.now() - recoveredAt > 20000) recoveries = 0;
+      markProgress();
+    }
+    prefetchNext();
     currentTrack.position = pendingSeek ?? audio.currentTime;
     renderProgress(currentTrack);
     const second = Math.floor(audio.currentTime);
@@ -227,10 +320,9 @@
   });
   audio.addEventListener('error', () => {
     if (!currentTrack || !audio.error) return;
-    wantsPlayback = false;
-    updatePlayState(currentTrack, false);
-    setPlaybackState('paused');
-    showPlaybackError(currentTrack, audio.error);
+    // Network/decoding failures of a good file are transient: resume where it stopped.
+    if (audio.error.code !== 1 && recover()) return;
+    failPlayback(currentTrack, audio.error);
   });
 
   tracks.forEach((track) => {
@@ -257,6 +349,15 @@
     else syncPositionState();
   });
   window.addEventListener('pageshow', () => { if (currentTrack) setMediaSession(); });
+  // Back online after a dead zone: resume a session that the network interrupted.
+  window.addEventListener('online', () => {
+    if (!wantsPlayback || !currentTrack || audio.ended) return;
+    const stuck = audio.error || (audio.readyState < 3 && Date.now() - lastProgressAt > 3000);
+    if (!stuck) return;
+    clearRetry();
+    recoveries = 0;
+    recover();
+  });
 
   // Respect reduced motion settings
   const mq = window.matchMedia('(prefers-reduced-motion: reduce)');

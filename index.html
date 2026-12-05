@@ -19,8 +19,8 @@
     </style>
 
     <!-- CSS principali -->
-    <link rel="preload" href="css/style.css?v=1.6.5" as="style" />
-    <link rel="stylesheet" href="css/style.css?v=1.6.5" />
+    <link rel="preload" href="css/style.css?v=1.6.6" as="style" />
+    <link rel="stylesheet" href="css/style.css?v=1.6.6" />
     <link rel="stylesheet" href="css/animations.css?v=1.1.0" />
     <link rel="stylesheet" href="css/sharing.css?v=1.2.0" />
     <link rel="icon" type="image/png" href="logo-roccia-music.png?v=1.0.1" />
@@ -499,18 +499,28 @@
               <p class="track-unavailable">Inedito</p>
             </div>
 
-            <div class="giradischi-item is-unreleased" data-track-id="inedito-09" data-unreleased="true">
-              <div class="giradischi-vinyl-wrap"><img src="giradischi/inedito-09-v2.webp" srcset="giradischi/responsive/inedito-09-v2-320.webp 320w, giradischi/responsive/inedito-09-v2-640.webp 640w, giradischi/inedito-09-v2.webp 1315w" width="1315" height="1197" style="--art-scale:1.05271;--art-x:-0.3202%;--art-y:3.1184%;" sizes="(max-width: 640px) 175px, 320px" alt="Giradischi Il sigillo" class="giradischi-img" loading="lazy" decoding="async" draggable="false" /></div>
-              <span class="track-number">24</span>
-              <h2 class="track-title"><span class="cipher-title" role="img" aria-label="Titolo non annunciato"><span data-scramble="title" aria-hidden="true">K7X2Q9</span></span> — Il sigillo</h2>
-              <div class="track-player track-player-unreleased" aria-label="Player del brano inedito, non ancora disponibile">
-                <button class="track-play-btn" type="button" disabled aria-label="Brano non ancora disponibile" title="Inedito: non ancora disponibile"><span class="track-emoji" aria-hidden="true">🔏</span></button>
-                <div class="track-progress-wrap">
-                  <div class="track-progress-bar" aria-hidden="true"></div>
-                  <div class="track-time-display"><span>0:00</span><span class="unknown-duration" role="img" aria-label="Durata non ancora annunciata" title="Durata non ancora annunciata"><span data-scramble="time" aria-hidden="true">–:––</span></span></div>
-                </div>
+            <div class="giradischi-item" data-track-id="superpersona-sigillo">
+              <div class="giradischi-vinyl-wrap">
+                <img src="giradischi/inedito-09-v2.webp" srcset="giradischi/responsive/inedito-09-v2-320.webp 320w, giradischi/responsive/inedito-09-v2-640.webp 640w, giradischi/inedito-09-v2.webp 1315w" width="1315" height="1197" style="--art-scale:1.05271;--art-x:-0.3202%;--art-y:3.1184%;" sizes="(max-width: 640px) 175px, 320px" alt="Giradischi SUPERPERSONA - Il Sigillo (outro)" class="giradischi-img" loading="lazy" decoding="async" draggable="false" />
               </div>
-              <p class="track-unavailable">Inedito</p>
+              <span class="track-number">24</span>
+              <h2 class="track-title">SUPERPERSONA - Il Sigillo (outro)</h2>
+              <div class="track-player">
+                <button class="track-play-btn" aria-label="Riproduci SUPERPERSONA - Il Sigillo (outro)" title="Play">
+                  <span class="track-emoji">🔏</span>
+                </button>
+                <div class="track-progress-wrap">
+                  <div class="track-progress-bar">
+                    <div class="track-progress-fill"></div>
+                  </div>
+                  <div class="track-time-display">
+                    <span class="track-time-current">0:00</span>
+                    <span class="track-time-duration">0:00</span>
+                  </div>
+                </div>
+                <template class="track-source" data-duration="218.450"><audio src="mp3%20track/SUPERPERSONA%20-%20Il%20Sigillo.mp3"></audio></template>
+              </div>
+              <p class="track-badge">Beat inedito</p>
             </div>
           </div>
         </div>
@@ -539,7 +549,7 @@
     <script src="js/hero.js?v=1.1.0" defer></script>
     <!-- Anime.js CDN for timeline-based animations -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" defer></script>
-    <script src="js/main.js?v=1.7.2" defer></script>
+    <script src="js/main.js?v=1.8.0" defer></script>
     <script src="js/sharing.js?v=1.4.0" defer></script>
     <script src="js/unreleased.js?v=1.1.0" defer></script>
   </body>

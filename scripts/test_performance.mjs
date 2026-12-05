@@ -98,7 +98,7 @@ try {
     await command('Page.navigate', { url: `http://127.0.0.1:${port}/${suffix}` });
     const match = /^brani\/([^/]+)\/$/.exec(suffix);
     const expected = `http://127.0.0.1:${port}/${match ? '?track=' + match[1] : suffix}`;
-    await until(`location.href === ${JSON.stringify(expected)} && document.readyState === 'complete' && document.querySelectorAll('.track-share-btn').length === 12`);
+    await until(`location.href === ${JSON.stringify(expected)} && document.readyState === 'complete' && document.querySelectorAll('.track-share-btn').length === 13`);
   };
   await command('Runtime.enable');
   await command('Page.enable');

@@ -75,7 +75,7 @@ try {
   });
   const home = `http://127.0.0.1:${port}/`;
   await page.goto(home);
-  await page.waitForFunction(() => document.querySelectorAll('.track-share-btn').length === 12);
+  await page.waitForFunction(() => document.querySelectorAll('.track-share-btn').length === 13);
   assert.equal(await page.locator('audio').count(), 1);
   assert.equal(await page.locator('#music-audio').getAttribute('src'), null);
   await page.locator('[data-track-id="fake-rete-neurale"] .track-play-btn').click();
