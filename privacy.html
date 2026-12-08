@@ -1,84 +1,98 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy - RocciaMusic.com</title>
-    <link rel="stylesheet" href="css/style.css">
-    <style>
-        body { background: #0A0E27; color: #F8F9FA; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
-        .legal-content { padding: var(--spacing-xl) 0; line-height: 1.8; max-width: 800px; margin: 0 auto; }
-        .legal-content h1 { font-size: 2.5rem; margin-bottom: var(--spacing-md); color: var(--secondary); text-shadow: 0 0 20px rgba(0, 217, 255, 0.3); }
-        .legal-content h2 { margin-top: var(--spacing-lg); margin-bottom: var(--spacing-sm); color: var(--light); border-left: 4px solid var(--secondary); padding-left: 15px; }
-        .legal-content p, .legal-content li { margin-bottom: var(--spacing-sm); opacity: 0.9; }
-        .legal-content strong { color: var(--secondary); }
-        .header-link { text-decoration: none; display: block; width: 100%; transition: opacity 0.2s; }
-        .header-link:hover { opacity: 0.9; }
-    </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Privacy · RocciaMusic.com</title>
+<meta name="description" content="Informativa sulla privacy di RocciaMusic.com: il sito non raccoglie dati personali." />
+<meta name="theme-color" content="#000000" />
+<link rel="icon" type="image/png" href="logo-roccia-music.png?v=1.1.0" />
+<link rel="apple-touch-icon" href="logo-roccia-music.png?v=1.1.0" />
+<style>
+@font-face{font-family:'Anton';src:url(fonts/anton.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Manrope Variable';src:url(fonts/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/mono.woff2) format('woff2');font-weight:500;font-display:swap}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#050605;color:#F5F1EC;font:400 17px/1.7 'Manrope Variable',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+a{color:#3FC04A;text-underline-offset:3px}
+a:hover{color:#F5F1EC}
+:focus-visible{outline:2px solid #28A833;outline-offset:3px;border-radius:6px}
+.nav{background:#000;border-bottom:1px solid rgba(40,168,51,.22)}
+.nav-bar{display:flex;align-items:center;height:52px;padding:0 20px}
+.nav-brand{display:inline-flex;align-items:center;gap:10px;height:32px;text-decoration:none;flex-shrink:0}
+.nav-brand img{width:32px;height:32px;object-fit:contain;display:block}
+.nav-brand span{font:900 18px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;color:#F5F1EC;transition:color .2s}
+.nav-brand:hover span{color:#28A833}
+main{max-width:calc(68ch + 40px);margin:0 auto;padding:40px 20px 64px}
+h1{font:400 clamp(40px,11vw,72px)/.95 'Anton','Arial Narrow',Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:0 0 14px}
+.date{font:500 12px/1.5 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#CFC6BC;margin:0 0 32px}
+h2{font:800 20px/1.25 'Manrope Variable',system-ui,sans-serif;color:#F5F1EC;margin:38px 0 10px;padding-left:14px;border-left:3px solid #28A833}
+p,li{color:#CFC6BC;margin:0 0 12px}
+ul{padding-left:20px;margin:0 0 12px}
+strong{color:#F5F1EC;font-weight:700}
+.back{display:inline-block;margin-top:36px;padding:6px 0;font-weight:700;text-decoration:none}
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;padding:18px 20px;border-top:1px solid rgba(40,168,51,.14);font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+.foot-links a{display:inline-block;padding:12px 4px;color:#CFC6BC;text-decoration:none}
+.foot-links a:hover{color:#F5F1EC}
+.foot-links a[aria-current]{color:#28A833}
+.ri{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:3;display:grid;grid-template-rows:1fr 1fr;align-items:center;justify-items:center;padding:0 12px;text-align:center}
+.ri .ri-nome{margin:0;padding:0;font:500 clamp(9px,1.5vw,12px)/1 'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;letter-spacing:.3em;text-transform:uppercase;color:#F5F1EC;opacity:1;white-space:nowrap}
+.ri .ri-nome span{color:rgba(245,241,236,.62)}
+.ri .ri-gemme{display:flex;justify-content:center;align-items:center;gap:0 clamp(10px,2.6vw,24px);list-style:none;margin:0;padding:0}
+.ri .ri-gemme li{margin:0;padding:0}
+.ri .ri-gemme a,.ri .ri-gemme .ri-vuota{display:inline-flex;align-items:center;gap:8px;padding:6px 0;font:500 clamp(9px,1.4vw,11px)/1 'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:rgba(245,241,236,.66);text-decoration:none;transition:color .2s}
+.ri .ri-gemme li i{display:block;width:9px;height:9px;rotate:45deg;background:var(--g);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 12px var(--g)}
+.ri .ri-gemme a:hover,.ri .ri-gemme a[aria-current]{color:#F5F1EC}
+.ri .ri-gemme .ri-vuota i{background:none;box-shadow:none;border:1px solid rgba(245,241,236,.38)}
+@media(max-width:520px){.ri .ri-nome span{display:none}.ri .ri-gemme a{letter-spacing:.08em;gap:6px}}
+.foot-bands{position:relative}
+.foot-bands i{display:block;height:clamp(30px,5.4vw,84px)}
+.foot-bands i:nth-child(1){background:#28A833}
+.foot-bands i:nth-child(2){background:#1C7F26}
+.foot-bands i:nth-child(3){background:#12561A}
+.foot-bands i:nth-child(4){background:#0A300F}
+@media(min-width:900px){
+.nav-bar{padding:0 48px}
+main{padding:72px 20px 88px}
+}
+</style>
 </head>
 <body>
-    <header class="site-header" role="banner">
-        <div class="container">
-            <div class="header-brand">
-                <a href="index.html" class="header-link" style="display:flex; align-items:center; gap:10px; text-decoration:none;">
-                    <p class="site-title">Welcome to our node</p>
-                </a>
-            </div>
-            <div class="header-socials">
-                <a href="https://www.instagram.com/therealgallo.recs/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                    </svg>
-                </a>
-                <a href="https://www.youtube.com/@the-biggap" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                    </svg>
-                </a>
-            </div>
-        </div>
-    </header>
+<header class="nav">
+<div class="nav-bar">
+<a class="nav-brand" href="./" aria-label="RocciaMusic.com, torna alla home"><img src="logo-roccia-music.png?v=1.1.0" alt="" width="32" height="32" /><span>RocciaMusic.com</span></a>
+</div>
+</header>
+<main>
+<h1>Privacy policy</h1>
+<p class="date">Ultimo aggiornamento: 9 dicembre 2026</p>
+<h2>1. Titolare del trattamento</h2>
+<p>Il titolare del trattamento è il proprietario del dominio rocciamusic.com, che qui si firma il King del Rap. Per ogni richiesta sulla privacy scrivi al <a href="https://www.instagram.com/therealgallo.recs/" target="_blank" rel="noopener noreferrer">profilo Instagram ufficiale</a>.</p>
 
-    <div class="container legal-content">
-        <h1>Informativa sulla Privacy</h1>
-        <p>Ultimo aggiornamento: 23 Marzo 2026</p>
+<h2>2. Che cosa prende il King da te</h2>
+<p><strong>Niente.</strong> Questo sito non raccoglie dati personali: nessun modulo, nessuna registrazione, nessun cookie di profilazione, nessun sistema di tracciamento di terze parti. Il King non ha bisogno dei tuoi dati per regnare.</p>
 
-        <section>
-            <h2>1. Titolare del Trattamento</h2>
-            <p>Il Titolare del trattamento è il proprietario del dominio <strong>rocciamusic.com</strong>.</p>
-            <p>Per qualsiasi domanda o richiesta relativa alla privacy, puoi contattarci all'indirizzo email: <strong>blackdiamond.gia@gmail.com</strong></p>
-        </section>
+<h2>3. Dati tecnici di navigazione</h2>
+<p>Il sito è ospitato su GitHub Pages. Come ogni servizio di hosting, GitHub può registrare in automatico dati tecnici minimi, come l'indirizzo IP e i log di sistema, per ragioni di sicurezza. La pagina principale carica inoltre una libreria di animazione da cdnjs, servizio di Cloudflare, che riceve l'indirizzo IP solo per consegnare il file. Il King non accede a questi dati e non li usa per riconoscere chi ascolta.</p>
 
-        <section>
-            <h2>2. Tipi di Dati raccolti</h2>
-            <p>Questo sito è un portfolio personale statico e non raccoglie direttamente dati identificativi degli utenti tramite moduli o registrazioni. Non vengono utilizzati cookie né sistemi di tracciamento di terze parti.</p>
-            <p>I server che ospitano il sito (hosting provider) possono registrare automaticamente dati tecnici minimi (indirizzi IP anonimizzati e log di sistema) per fini esclusivi di sicurezza informatica.</p>
-        </section>
+<h2>4. Perché e su quale base</h2>
+<p>Quei dati tecnici servono solo a far funzionare il sito e a tenerlo sicuro. La base giuridica è il legittimo interesse del titolare a pubblicare la propria musica in un ambiente informatico sicuro.</p>
 
-        <section>
-            <h2>3. Finalità del trattamento</h2>
-            <p>I dati tecnici minimi di navigazione vengono trattati esclusivamente per consentire la corretta fruizione del sito e garantire la sicurezza dell'infrastruttura.</p>
-        </section>
+<h2>5. A chi vanno i dati</h2>
+<p>A nessuno. I dati non vengono venduti, ceduti né trasferiti a terzi.</p>
 
-        <section>
-            <h2>4. Base giuridica</h2>
-            <p>Il trattamento si basa sul <strong>Legittimo Interesse</strong> del titolare nel mostrare il proprio portfolio artistico in un ambiente informatico sicuro.</p>
-        </section>
+<h2>6. I tuoi diritti</h2>
+<p>Ai sensi del Regolamento UE 2016/679 (GDPR) hai diritto di accedere ai tuoi dati, chiederne la rettifica, la cancellazione o la limitazione del trattamento, e di proporre reclamo al Garante per la protezione dei dati personali. Per esercitarli scrivi al <a href="https://www.instagram.com/therealgallo.recs/" target="_blank" rel="noopener noreferrer">profilo Instagram ufficiale</a>.</p>
 
-        <section>
-            <h2>5. Destinatari dei dati</h2>
-            <p>I dati non vengono venduti, ceduti né trasferiti a terze parti.</p>
-        </section>
+<h2>7. Modifiche</h2>
+<p>Il King può aggiornare questa informativa. Vale la versione pubblicata in questa pagina, con la data indicata in alto.</p>
 
-        <section>
-            <h2>6. Diritti degli interessati</h2>
-            <p>Ai sensi del GDPR (UE 2016/679), hai il diritto di accedere ai tuoi dati, chiederne la rettifica, la cancellazione o la limitazione del trattamento. Puoi esercitare questi diritti contattando l'email sopra indicata.</p>
-        </section>
-
-        <section>
-            <h2>7. Modifiche a questa policy</h2>
-            <p>Il titolare si riserva il diritto di modificare questa informativa in qualsiasi momento. Si consiglia di consultare regolarmente questa pagina.</p>
-        </section>
-    </div>
+<a class="back" href="./">← Torna a RocciaMusic.com</a>
+</main>
+<footer>
+<nav class="foot-links" aria-label="Pagine del sito"><a href="./">Home</a><a href="privacy.html" aria-current="page">Privacy</a><a href="cookie.html">Cookie</a><a href="terms.html">Termini</a></nav>
+<div class="foot-bands"><i></i><i></i><i></i><i></i><div class="ri"><p class="ri-nome">Roccia Industries<span> · proprietà del King del Rap</span></p><ul class="ri-gemme"><li><a href="./" aria-current="page" style="--g:#28A833" title="RocciaMusic.com · gemma del Tempo"><i></i>Music</a></li><li><a href="https://rocciagames.com" style="--g:#E3000F" title="RocciaGames.com · gemma della Realtà"><i></i>Games</a></li><li><a href="https://rocciacards.com" style="--g:#47BCF6" title="RocciaCards.com · gemma dello Spazio"><i></i>Cards</a></li><li><a href="https://rocciaelixir.com" style="--g:#A06BEB" title="RocciaElixir.com · gemma del Potere"><i></i>Elixir</a></li><li class="ri-vuota" aria-hidden="true"><i></i></li><li class="ri-vuota" aria-hidden="true"><i></i></li></ul></div></div>
+</footer>
 </body>
 </html>
