@@ -219,6 +219,9 @@
   };
   // Playback that "plays" without advancing is a stalled download: retry it.
   const checkStall = () => {
+    // Never judge a stall while the page is hidden or the phone is locked: timers and
+    // currentTime are throttled there, and a reload without a tap would stop the music.
+    if (document.hidden) { markProgress(); return; }
     if (!currentTrack || !wantsPlayback || audio.paused || audio.ended) return;
     if (audio.currentTime !== lastProgressTime) { markProgress(); return; }
     if (Date.now() - lastProgressAt > STALL_LIMIT_MS && audio.readyState < 3 && !recover()) failPlayback(currentTrack);
@@ -344,6 +347,7 @@
 
   // Never unload, pause or restart music just because Safari becomes hidden.
   document.addEventListener('visibilitychange', () => {
+    markProgress(); // The stall clock restarts on every change of visibility.
     if (!currentTrack) return;
     if (!document.hidden) setMediaSession();
     else syncPositionState();
