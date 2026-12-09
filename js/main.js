@@ -242,6 +242,19 @@
     } catch (_) {}
   };
 
+  // Warm the CDN and the connection for a song before it is asked for, so music starts
+  // at once. A phone locked while a song is still loading never starts it: keep that gap short.
+  const warmed = new Set();
+  const warm = (track) => {
+    if (!track || warmed.has(track) || navigator.connection?.saveData || typeof fetch !== 'function') return;
+    warmed.add(track);
+    try {
+      fetch(track.src, { headers: { Range: 'bytes=0-393215' }, priority: 'low' })
+        .then((response) => (response.status === 206 ? response.arrayBuffer() : response.body?.cancel()))
+        .catch(() => {});
+    } catch (_) {}
+  };
+
   const advance = (offset) => {
     if (!tracks.length) return;
     const index = currentTrack ? tracks.indexOf(currentTrack) : (offset > 0 ? -1 : 0);
@@ -335,6 +348,8 @@
       if (track === currentTrack && (wantsPlayback || !audio.paused)) pause();
       else playTrack(track);
     };
+    // The finger is down on this song: start warming it before the tap completes.
+    track.item.addEventListener('pointerdown', () => warm(track), { passive: true });
     track.button?.addEventListener('click', (event) => { event.stopPropagation(); toggle(); });
     track.item.querySelector('.giradischi-vinyl-wrap')?.addEventListener('click', toggle);
     track.item.querySelector('.track-progress-bar')?.addEventListener('click', (event) => {
@@ -344,6 +359,9 @@
       seekTrack(track, Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * track.duration);
     });
   });
+
+  // Once the page has settled, warm the first song: it is the one most people tap.
+  window.addEventListener('load', () => { setTimeout(() => warm(tracks[0]), 1200); }, { once: true });
 
   // Never unload, pause or restart music just because Safari becomes hidden.
   document.addEventListener('visibilitychange', () => {
