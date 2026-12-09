@@ -391,6 +391,21 @@ a{color:inherit}
 .foot-bands i:nth-child(2) { background: #1C7F26; }
 .foot-bands i:nth-child(3) { background: #12561A; }
 .foot-bands i:nth-child(4) { background: #0A300F; }
+/* Fasce di chiusura: una griglia di quattro righe uguali (--fh). Termini, Privacy e Cookie stanno uno per riga
+   nelle prime tre fasce, centrati in verticale nella propria fascia e allineati a destra sul margine della pagina;
+   la quarta resta senza link legali (su iPhone è la più scomoda da toccare). Testo scuro o bianco secondo il contrasto. */
+.foot-bands{--fh:clamp(44px,5.4vw,84px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,var(--fh)) calc(var(--fh) + env(safe-area-inset-bottom,0px))}
+.foot-bands>i{grid-column:1;height:auto}
+.foot-bands>i:nth-child(1){grid-row:1}.foot-bands>i:nth-child(2){grid-row:2}.foot-bands>i:nth-child(3){grid-row:3}.foot-bands>i:nth-child(4){grid-row:4}
+.foot-bands>.ri,.foot-bands .ri-riga{display:contents}
+.foot-bands .ri p.ri-nome{grid-column:1;grid-row:3;align-self:center;justify-self:center;z-index:3}
+.foot-bands .ri .ri-gemme{grid-column:1;grid-row:4;align-self:start;height:var(--fh);padding:0 clamp(16px,3vw,48px);z-index:3}
+.foot-bands .ri .ri-legali{position:static;grid-column:1;grid-row:1/4;justify-self:end;display:grid;grid-template-rows:repeat(3,var(--fh));align-items:stretch;justify-items:stretch;gap:0;margin-right:clamp(16px,3vw,48px);z-index:5}
+.foot-bands .ri .ri-legali a{display:flex;align-items:center;justify-content:flex-end;min-height:44px;padding:0 0 0 18px;font-size:clamp(10px,1.05vw,11px)}
+.foot-bands .ri .ri-legali a:nth-child(1){color:#0A0A0A}.foot-bands .ri .ri-legali a:nth-child(2){color:#FFFFFF}.foot-bands .ri .ri-legali a:nth-child(3){color:#FFFFFF}
+.foot-bands .ri .ri-legali a:hover,.foot-bands .ri .ri-legali a[aria-current]{text-decoration:underline;text-underline-offset:3px}
+.site-footer .foot-motto{height:clamp(44px,5.4vw,84px);margin-bottom:calc(clamp(44px,5.4vw,84px) * -1)}
+@media(max-width:700px){.foot-bands .ri p.ri-nome{justify-self:start;margin-left:clamp(16px,3vw,48px)}.site-footer .foot-motto{justify-content:flex-start;padding:0 clamp(16px,3vw,48px);font-size:3.1vw}}
 
 
 
