@@ -36,6 +36,7 @@
   let prefetchedFor = null;
   let recoveredAt = 0;
   let retryTimer = null;
+  let recoverWhenVisible = false; // A failure seen in standby, to repair once back on screen.
   let sourceBroken = false; // Gave up on this load: the next Play must start a fresh one.
   const clearRetry = () => { clearTimeout(retryTimer); retryTimer = null; };
   const markProgress = () => { lastProgressAt = Date.now(); lastProgressTime = audio.currentTime; };
@@ -205,12 +206,16 @@
   // The first retry is immediate (timers may be frozen in standby), later ones back off.
   const recover = () => {
     if (!currentTrack || !wantsPlayback) return false;
+    // Hidden page or locked phone: never touch the element there. A reload without a tap
+    // is refused in standby and would end the music. Wait until the page is back on screen.
+    if (document.hidden) { clearRetry(); recoverWhenVisible = true; return true; }
     if (retryTimer) return true;
     if (recoveries >= MAX_RECOVERIES) return false;
     if (!recoveries) { reload(); return true; }
     retryTimer = setTimeout(() => {
       retryTimer = null;
       if (!currentTrack || !wantsPlayback) return;
+      if (document.hidden) { recoverWhenVisible = true; return; }
       // Healed by itself while waiting: do not interrupt music that is playing again.
       if (!audio.error && !audio.paused && audio.readyState >= 3) return;
       reload();
@@ -237,19 +242,6 @@
     if (!next || next === currentTrack || typeof fetch !== 'function') return;
     try {
       fetch(next.src, { headers: { Range: 'bytes=0-393215' }, priority: 'low' })
-        .then((response) => (response.status === 206 ? response.arrayBuffer() : response.body?.cancel()))
-        .catch(() => {});
-    } catch (_) {}
-  };
-
-  // Warm the CDN and the connection for a song before it is asked for, so music starts
-  // at once. A phone locked while a song is still loading never starts it: keep that gap short.
-  const warmed = new Set();
-  const warm = (track) => {
-    if (!track || warmed.has(track) || navigator.connection?.saveData || typeof fetch !== 'function') return;
-    warmed.add(track);
-    try {
-      fetch(track.src, { headers: { Range: 'bytes=0-393215' }, priority: 'low' })
         .then((response) => (response.status === 206 ? response.arrayBuffer() : response.body?.cancel()))
         .catch(() => {});
     } catch (_) {}
@@ -348,8 +340,6 @@
       if (track === currentTrack && (wantsPlayback || !audio.paused)) pause();
       else playTrack(track);
     };
-    // The finger is down on this song: start warming it before the tap completes.
-    track.item.addEventListener('pointerdown', () => warm(track), { passive: true });
     track.button?.addEventListener('click', (event) => { event.stopPropagation(); toggle(); });
     track.item.querySelector('.giradischi-vinyl-wrap')?.addEventListener('click', toggle);
     track.item.querySelector('.track-progress-bar')?.addEventListener('click', (event) => {
@@ -360,13 +350,15 @@
     });
   });
 
-  // Once the page has settled, warm the first song: it is the one most people tap.
-  window.addEventListener('load', () => { setTimeout(() => warm(tracks[0]), 1200); }, { once: true });
-
   // Never unload, pause or restart music just because Safari becomes hidden.
   document.addEventListener('visibilitychange', () => {
     markProgress(); // The stall clock restarts on every change of visibility.
     if (!currentTrack) return;
+    if (!document.hidden && recoverWhenVisible) {
+      recoverWhenVisible = false;
+      // Still broken now that the page is back: repair it. Music that kept playing is left alone.
+      if (wantsPlayback && !audio.ended && (audio.error || (audio.paused && audio.readyState < 3))) { recoveries = 0; recover(); }
+    }
     if (!document.hidden) setMediaSession();
     else syncPositionState();
   });
