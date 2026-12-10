@@ -41,10 +41,14 @@
   const clearRetry = () => { clearTimeout(retryTimer); retryTimer = null; };
   const markProgress = () => { lastProgressAt = Date.now(); lastProgressTime = audio.currentTime; };
 
+  // Scrive nel DOM solo i valori cambiati: timeupdate arriva più volte al secondo.
   const renderProgress = (track) => {
-    if (track.fill) track.fill.style.width = `${track.duration ? Math.min(100, track.position / track.duration * 100) : 0}%`;
-    if (track.time) track.time.textContent = formatTime(track.position);
-    if (track.total) track.total.textContent = formatTime(track.duration);
+    const width = `${track.duration ? Math.min(100, track.position / track.duration * 100) : 0}%`;
+    const time = formatTime(track.position);
+    const total = formatTime(track.duration);
+    if (track.fill && track.shownWidth !== width) { track.shownWidth = width; track.fill.style.width = width; }
+    if (track.time && track.shownTime !== time) { track.shownTime = time; track.time.textContent = time; }
+    if (track.total && track.shownTotal !== total) { track.shownTotal = total; track.total.textContent = total; }
   };
   const updatePlayState = (track, playing) => {
     track.item.classList.toggle('is-playing', playing);
@@ -160,6 +164,7 @@
       track.position = 0;
     }
     wantsPlayback = true;
+    watchStalls();
     recoveries = 0;
     sourceBroken = false;
     track.item.querySelector('.track-playback-error')?.remove();
@@ -231,7 +236,9 @@
     if (audio.currentTime !== lastProgressTime) { markProgress(); return; }
     if (Date.now() - lastProgressAt > STALL_LIMIT_MS && audio.readyState < 3 && !recover()) failPlayback(currentTrack);
   };
-  setInterval(checkStall, 3000);
+  // Il controllo parte solo al primo Play: chi non ascolta non tiene timer attivi.
+  let stallWatch = null;
+  const watchStalls = () => { if (!stallWatch) stallWatch = setInterval(checkStall, 3000); };
   // Warm the CDN and connection for the next song, so the automatic change in standby
   // does not start from a cold request. Only the beginning: no whole-album downloads.
   const prefetchNext = () => {
@@ -307,7 +314,8 @@
     }
     prefetchNext();
     currentTrack.position = pendingSeek ?? audio.currentTime;
-    renderProgress(currentTrack);
+    // A pagina nascosta (schermo bloccato) niente DOM: si aggiorna al ritorno.
+    if (!document.hidden) renderProgress(currentTrack);
     const second = Math.floor(audio.currentTime);
     if (second !== lastSyncSec) { lastSyncSec = second; syncPositionState(); }
   });
@@ -359,7 +367,7 @@
       // Still broken now that the page is back: repair it. Music that kept playing is left alone.
       if (wantsPlayback && !audio.ended && (audio.error || (audio.paused && audio.readyState < 3))) { recoveries = 0; recover(); }
     }
-    if (!document.hidden) setMediaSession();
+    if (!document.hidden) { renderProgress(currentTrack); setMediaSession(); }
     else syncPositionState();
   });
   window.addEventListener('pageshow', () => { if (currentTrack) setMediaSession(); });

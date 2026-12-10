@@ -24,6 +24,7 @@
   let playPending = false;
   let gesturePending = false;
   let musicSessionActive = false;
+  let posterHidden = false; // Evita di riscrivere lo stile del poster a ogni fotogramma.
   const gestureEvent = 'PointerEvent' in window ? 'pointerup' : 'touchend';
 
   const audioIsPlaying = () => Array.from(document.querySelectorAll('.track-audio'))
@@ -37,20 +38,27 @@
       frameID = null;
     }
   };
+  const setPosterHidden = (hidden) => {
+    if (posterHidden === hidden) return;
+    posterHidden = hidden;
+    poster.style.visibility = hidden ? 'hidden' : '';
+  };
   const showPoster = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    poster.style.visibility = '';
+    setPosterHidden(false);
   };
   const syncSize = () => {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    // Oltre la risoluzione del video i pixel in più non aggiungono dettaglio.
+    if (video.videoWidth && rect.width) dpr = Math.min(dpr, Math.max(1, video.videoWidth / rect.width));
     const width = Math.max(1, Math.round(rect.width * dpr));
     const height = Math.max(1, Math.round(rect.height * dpr));
     // Safari toolbar changes can emit resize without changing this square.
     if (canvas.width === width && canvas.height === height) return;
     canvas.width = width;
     canvas.height = height;
-    poster.style.visibility = '';
+    setPosterHidden(false);
   };
   const draw = () => {
     if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
@@ -59,7 +67,7 @@
     const height = video.videoHeight * scale;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(video, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-    poster.style.visibility = 'hidden';
+    setPosterHidden(true);
   };
   const scheduleFrame = () => {
     if (frameID !== null || !shouldAnimate() || video.paused) return;
@@ -127,12 +135,14 @@
     if (!video.paused) video.pause();
     showPoster();
   });
+  video.addEventListener('loadedmetadata', syncSize);
   video.addEventListener('playing', scheduleFrame);
   video.addEventListener('loadeddata', scheduleFrame);
   video.addEventListener('pause', stopDrawing);
   video.addEventListener('error', () => { failed = true; reconcile(); });
   document.addEventListener('visibilitychange', reconcile);
-  window.addEventListener('pagehide', () => { pageActive = false; stopDrawing(); });
+  // Uscita dalla pagina: ferma anche il video decorativo (mai la musica).
+  window.addEventListener('pagehide', () => { pageActive = false; reconcile(); });
   window.addEventListener('pageshow', () => { pageActive = true; reconcile(); });
   motion.addEventListener('change', reconcile);
   if ('ResizeObserver' in window) new ResizeObserver(syncSize).observe(canvas);
