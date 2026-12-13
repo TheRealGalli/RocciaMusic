@@ -5,7 +5,7 @@ Run from any directory: python3 scripts/build_sharing.py [track-id ...]
 With track ids, only those cards and pages are rebuilt.
 Requires Pillow. index.html is the source of truth for tracks.
 A card with class is-beat (a "solo beat", title still ciphered) gets green accents
-instead of red and keeps the cipher shown in index.html as its title.
+instead of red; with data-cipher it keeps the cipher shown in index.html as its title.
 """
 from html import escape
 from html.parser import HTMLParser
@@ -40,7 +40,7 @@ class Tracks(HTMLParser):
         if tag == 'div':
             self.depth += 1
         if 'giradischi-item' in a.get('class', '').split() and 'data-unreleased' not in a:
-            self.current = {'id': a['data-track-id'], 'title': '', 'beat': 'is-beat' in a['class'].split()}
+            self.current = {'id': a['data-track-id'], 'title': '', 'beat': 'is-beat' in a['class'].split(), 'cipher': 'data-cipher' in a}
             self.track_depth = self.depth
         if self.current is None:
             return
@@ -116,7 +116,8 @@ def card(track):
     sprite.thumbnail((760, 680), Image.Resampling.LANCZOS)
     image.paste(sprite, ((1080 - sprite.width) // 2, 122 + (680 - sprite.height) // 2), sprite)
     title, subtitle = split_title(track)
-    title_font = mono if track['beat'] else (lambda size: font(size, True))
+    # Only a still-secret title uses the monospace cipher look; a public beat title stays in the album font.
+    title_font = mono if track['cipher'] else (lambda size: font(size, True))
     size = 76
     while draw.textlength(title, font=title_font(size)) > 940:
         size -= 1
