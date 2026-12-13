@@ -412,7 +412,18 @@ a{color:inherit}
 .track-number { color:#999; font-size:.75rem; letter-spacing:.16em; margin-top:12px; }
 .track-number + .track-title { margin-top:6px; }
 .giradischi-item.is-unreleased { cursor:default; padding-top:44px; }
-.is-unreleased .track-title { flex-wrap:wrap; column-gap:.4em; }
+.is-unreleased .track-title, .is-beat .track-title { flex-wrap:wrap; column-gap:.4em; }
+.giradischi-item.is-beat { padding-top:44px; }
+/* Beat ascoltabile: etichetta "Solo beat" con LED da trasmettitore; il download lo aggiunge sharing.js. */
+.beat-tags { position:absolute; top:7px; right:96px; z-index:2; display:flex; align-items:center; font:500 10.5px/1 ui-monospace,'JetBrains Mono','SF Mono',Menlo,monospace; letter-spacing:.2em; text-transform:uppercase; pointer-events:none; } /* same row as the download button, out of flow: the player stays aligned */
+.beat-label { display:inline-flex; align-items:center; gap:7px; min-height:30px; padding:0 12px; border-radius:999px; }
+.beat-label { color:#7CFF8A; background:rgba(40,168,51,.1); border:1px solid rgba(40,168,51,.45); box-shadow:inset 0 0 12px rgba(40,168,51,.12); }
+.beat-label i { width:6px; height:6px; border-radius:50%; background:#3BFF55; box-shadow:0 0 8px #3BFF55; animation:beat-led 1.6s ease-in-out infinite; }
+.is-playing .beat-label i { animation-duration:.462s; } /* 130 bpm while it plays */
+@keyframes beat-led { 0%,100% { opacity:1; } 50% { opacity:.25; } }
+@media (prefers-reduced-motion: reduce) { .beat-label i { animation:none; } }
+/* Phone: the card is ~166px wide and the row holds download + share, so the tag moves to the left edge and shrinks. */
+@media (max-width: 640px) { .beat-tags { right:auto; left:0; font-size:8.5px; letter-spacing:.08em; } .beat-label { gap:5px; padding:0 7px; min-height:26px; } .beat-tags { top:9px; } .beat-label i { width:5px; height:5px; } }
 .cipher-title { display:inline-block; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; width:6.5ch; font-size:.95em; white-space:nowrap; }
 .track-unavailable, .track-badge { margin:9px 0 0; color:#999; font-size:.65rem; text-align:center; letter-spacing:.16em; text-transform:uppercase; }
 .track-play-btn:disabled { cursor:default; }

@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Build link-preview images and crawler-readable track links.
 
-Run from any directory: python3 scripts/build_sharing.py
+Run from any directory: python3 scripts/build_sharing.py [track-id ...]
+With track ids, only those cards and pages are rebuilt.
 Requires Pillow. index.html is the source of truth for tracks.
+A card with class is-beat (a "solo beat", title still ciphered) gets green accents
+instead of red and keeps the cipher shown in index.html as its title.
 """
 from html import escape
 from html.parser import HTMLParser
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -17,6 +22,8 @@ SITE = 'https://' + (ROOT / 'CNAME').read_text().strip()
 SITE_NAME = 'RocciaMusic.com'
 ALBUM_TITLE = 'SUPERPERSONA'
 OUTPUT = ROOT / 'assets' / 'share'
+RED = '#f22443'
+GREEN = '#3bff55'
 
 
 class Tracks(HTMLParser):
@@ -33,7 +40,7 @@ class Tracks(HTMLParser):
         if tag == 'div':
             self.depth += 1
         if 'giradischi-item' in a.get('class', '').split() and 'data-unreleased' not in a:
-            self.current = {'id': a['data-track-id'], 'title': ''}
+            self.current = {'id': a['data-track-id'], 'title': '', 'beat': 'is-beat' in a['class'].split()}
             self.track_depth = self.depth
         if self.current is None:
             return
@@ -70,33 +77,65 @@ def font(size, bold=False):
     raise RuntimeError('Install Arial or DejaVu Sans to generate sharing cards.')
 
 
+def mono(size):
+    for name in ('/System/Library/Fonts/Menlo.ttc', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'):
+        if Path(name).exists():
+            return ImageFont.truetype(name, size, index=1) if name.endswith('.ttc') else ImageFont.truetype(name, size)
+    return font(size, True)
+
+
+def split_title(track):
+    # Released: "Artist - Title". Solo beat: "CIPHER — Subject".
+    title, _, subtitle = track['title'].partition(' — ' if track['beat'] else ' - ')
+    return title.strip(), subtitle.strip()
+
+
+def share_title(track):
+    title, subtitle = split_title(track)
+    return f'{title} — {subtitle} · Solo beat' if track['beat'] else track['title']
+
+
 def card(track):
     image = Image.new('RGB', (1080, 1080), '#09090c')
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((28, 28, 1052, 1052), radius=32, outline='#29292f', width=2)
-    draw.rounded_rectangle((60, 61, 68, 87), radius=4, fill='#f22443')
+    accent = GREEN if track['beat'] else RED
+    draw.rounded_rectangle((60, 61, 68, 87), radius=4, fill=accent)
     draw.text((84, 55), ALBUM_TITLE, font=font(30, True), fill='#f5f5f7')
-    draw.text((1020, 61), 'ASCOLTA IL BRANO', font=font(21), fill='#a6a6b2', anchor='ra')
+    if track['beat']:
+        label = 'SOLO BEAT'
+        label_font = mono(20)
+        width = draw.textlength(label, font=label_font) + 64
+        draw.rounded_rectangle((1020 - width, 50, 1020, 96), radius=23, fill='#0c1f0f', outline='#1f7a2b', width=2)
+        draw.ellipse((1020 - width + 20, 67, 1020 - width + 32, 79), fill=accent)
+        draw.text((1000, 73), label, font=label_font, fill='#7cff8a', anchor='rm')
+    else:
+        draw.text((1020, 61), 'ASCOLTA IL BRANO', font=font(21), fill='#a6a6b2', anchor='ra')
     sprite = Image.open(ROOT / track['image']).convert('RGBA')
     sprite = sprite.crop(sprite.getchannel('A').getbbox())
     sprite.thumbnail((760, 680), Image.Resampling.LANCZOS)
     image.paste(sprite, ((1080 - sprite.width) // 2, 122 + (680 - sprite.height) // 2), sprite)
-    title, _, subtitle = track['title'].partition(' - ')
+    title, subtitle = split_title(track)
+    title_font = mono if track['beat'] else (lambda size: font(size, True))
     size = 76
-    while draw.textlength(title, font=font(size, True)) > 940:
+    while draw.textlength(title, font=title_font(size)) > 940:
         size -= 1
-    draw.text((60, 822), title, font=font(size, True), fill='#ffffff')
+    draw.text((60, 822), title, font=title_font(size), fill='#ffffff')
     draw.text((62, 916), subtitle, font=font(36), fill='#c5c5cf')
     draw.line((60, 985, 1020, 985), fill='#34343d', width=2)
     draw.text((62, 1004), SITE_NAME, font=font(22), fill='#a6a6b2')
-    draw.text((1020, 1004), 'PREMI PLAY', font=font(22, True), fill='#f22443', anchor='ra')
+    draw.text((1020, 1004), 'PREMI PLAY', font=font(22, True), fill=accent, anchor='ra')
     image.save(OUTPUT / f"{track['id']}.jpg", quality=93, optimize=True)
 
 
 def page(track):
     track_id = track['id']
-    title = escape(track['title'], quote=True)
-    description = escape(f"Ascolta {track['title']} su {SITE_NAME}. Apri il brano e premi play.", quote=True)
+    title = escape(share_title(track), quote=True)
+    if track['beat']:
+        description = escape(f"Ascolta il beat {split_title(track)[1]} su {SITE_NAME}. Titolo non ancora annunciato: apri e premi play.", quote=True)
+    else:
+        description = escape(f"Ascolta {track['title']} su {SITE_NAME}. Apri il brano e premi play.", quote=True)
+    button = 'background: #28a833; color: #000;' if track['beat'] else 'background: #c90020; color: #fff;'
     url = f'{SITE}/brani/{track_id}/'
     image_version = sha256((OUTPUT / f'{track_id}.jpg').read_bytes()).hexdigest()[:12]
     image_path = f'assets/share/{track_id}.jpg?v={image_version}'
@@ -137,7 +176,7 @@ def page(track):
       main {{ width: min(440px, 88%); text-align: center; padding: 24px 0; }}
       img {{ display: block; width: 100%; height: auto; border-radius: 16px; }}
       h1 {{ font-size: 1.3rem; }}
-      a {{ display: block; padding: 14px; background: #c90020; color: #fff; border-radius: 28px; text-decoration: none; }}
+      a {{ display: block; padding: 14px; {button} border-radius: 28px; text-decoration: none; }}
     </style>
   </head>
   <body>
@@ -156,7 +195,10 @@ def main():
     tracks = Tracks()
     tracks.feed((ROOT / 'index.html').read_text())
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    only = set(sys.argv[1:])
     for track in tracks.items:
+        if only and track['id'] not in only:
+            continue
         card(track)
         page(track)
         print(f"Built link preview: {track['title']}", flush=True)

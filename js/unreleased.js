@@ -1,6 +1,6 @@
 // Unannounced titles never resolve. Only visible cards animate, without touching audio.
 (function () {
-  const cards = [...document.querySelectorAll('[data-unreleased]')];
+  const cards = [...document.querySelectorAll('[data-unreleased], [data-cipher]')];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const alphabet = 'ABCDEFGHKLMNPQRSTVXYZ0123456789';
   const visible = new Set();

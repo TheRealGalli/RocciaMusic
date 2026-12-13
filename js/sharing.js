@@ -33,7 +33,7 @@
 
   items.forEach((item) => {
     const id = item.dataset.trackId;
-    const title = item.querySelector('.track-title').textContent.trim();
+    const title = item.dataset.title || item.querySelector('.track-title').textContent.trim();
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'track-share-btn';
@@ -54,7 +54,8 @@
       download.addEventListener('click', (event) => event.stopPropagation());
       actions.append(download);
     }
-    actions.append(button);
+    // A card without its own brani/<id>/ page (e.g. a beat still untitled) is downloadable, not shareable.
+    if (!item.hasAttribute('data-no-share')) actions.append(button);
     // Siblings of the vinyl: neither action triggers its playback handler.
     item.classList.add('share-enabled');
     item.prepend(actions);

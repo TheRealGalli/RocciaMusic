@@ -19,8 +19,8 @@
     </style>
 
     <!-- CSS principali -->
-    <link rel="preload" href="css/style.css?v=1.13.2" as="style" />
-    <link rel="stylesheet" href="css/style.css?v=1.13.2" />
+    <link rel="preload" href="css/style.css?v=1.14.4" as="style" />
+    <link rel="stylesheet" href="css/style.css?v=1.14.4" />
     <link rel="stylesheet" href="css/animations.css?v=1.1.0" />
     <link rel="stylesheet" href="css/sharing.css?v=1.2.0" />
     <meta property="og:type" content="website" />
@@ -144,16 +144,27 @@
               </div>
             </div>
 
-            <div class="giradischi-item is-unreleased" data-track-id="inedito-02" data-unreleased="true">
+            <div class="giradischi-item is-beat" data-track-id="inedito-02" data-cipher="true" data-title="Le antenne (beat)">
               <div class="giradischi-vinyl-wrap"><img src="giradischi/inedito-02_inedito.webp" srcset="giradischi/responsive/inedito-02_inedito-320.webp 320w, giradischi/responsive/inedito-02_inedito-640.webp 640w, giradischi/inedito-02_inedito.webp 1315w" sizes="(max-width: 640px) 175px, 320px" width="1315" height="1197" alt="Giradischi Le antenne" class="giradischi-img" style="--art-scale:1.00110;--art-x:0.1297%;--art-y:-2.4823%;" loading="lazy" decoding="async" draggable="false" /></div>
               <span class="track-number">04</span>
               <h2 class="track-title"><span class="cipher-title" role="img" aria-label="Titolo non annunciato"><span data-scramble="title" aria-hidden="true">K7X2Q9</span></span> — Le antenne</h2>
-              <div class="track-player track-player-unreleased" aria-label="Player del brano inedito, non ancora disponibile">
-                <button class="track-play-btn" type="button" disabled aria-label="Brano non ancora disponibile" title="Inedito: non ancora disponibile"><span class="track-emoji" aria-hidden="true">📡</span></button>
+              <div class="beat-tags">
+                <span class="beat-label"><i aria-hidden="true"></i>Solo beat</span>
+              </div>
+              <div class="track-player">
+                <button class="track-play-btn" aria-label="Riproduci Le antenne (beat)" title="Play">
+                  <span class="track-emoji">📡</span>
+                </button>
                 <div class="track-progress-wrap">
-                  <div class="track-progress-bar" aria-hidden="true"></div>
-                  <div class="track-time-display"><span>0:00</span><span class="unknown-duration" role="img" aria-label="Durata non ancora annunciata" title="Durata non ancora annunciata"><span data-scramble="time" aria-hidden="true">–:––</span></span></div>
+                  <div class="track-progress-bar">
+                    <div class="track-progress-fill"></div>
+                  </div>
+                  <div class="track-time-display">
+                    <span class="track-time-current">0:00</span>
+                    <span class="track-time-duration">0:00</span>
+                  </div>
                 </div>
+                <template class="track-source" data-duration="158.900"><audio src="mp3%20track/Le%20Antenne%20-%20Beat.mp3?v=9942938e96db"></audio></template>
               </div>
               <p class="track-unavailable">Beat inedito</p>
             </div>
@@ -553,9 +564,9 @@
     <audio id="music-audio" class="track-audio" preload="none" playsinline></audio>
     <script src="js/hero.js?v=1.1.1" defer></script>
     <!-- Anime.js CDN for timeline-based animations -->
-    <script src="js/main.js?v=1.8.4" defer></script>
-    <script src="js/sharing.js?v=1.4.0" defer></script>
-    <script src="js/unreleased.js?v=1.1.0" defer></script>
+    <script src="js/main.js?v=1.8.5" defer></script>
+    <script src="js/sharing.js?v=1.4.1" defer></script>
+    <script src="js/unreleased.js?v=1.1.1" defer></script>
   </body>
 </html>
 

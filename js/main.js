@@ -12,7 +12,8 @@
     return {
       item,
       id: item.dataset.trackId,
-      title: item.querySelector('.track-title').textContent.trim(),
+      // A card with a ciphered title names itself in data-title (lock screen, aria-label).
+      title: item.dataset.title || item.querySelector('.track-title').textContent.trim(),
       src: source.content.querySelector('audio').getAttribute('src'),
       duration: Number(source.dataset.duration) || 0,
       position: 0,
