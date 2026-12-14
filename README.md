@@ -95,12 +95,16 @@ Phones get a smaller video without audio; reduced motion or data saver keep the 
 `python3 scripts/build_responsive_images.py` (Pillow). Videos: `python3 scripts/build_hero_media.py` (ffmpeg with libvpx).
 
 **MCP section (`css/mcp.css`, `js/mcp.js`).** The `#mcp` scene at the bottom: a 400svh scroll-driven, reversible ASCII
-scene on one canvas (folder, eyes, fire, sword, the cut), ending with the command and a Copy button. Only the cut is
-timed: scrolling back up mid-cut rewinds it. Once the end has been seen, scrolling up plays a different scene
+scene on one canvas (folder, eyes, fire, sword, the cut), ending with the command and a Copy button. The sword
+materialises from its tip, spins up and flies along the cut just under the eyes; the cut opens into a fanged mouth
+that screams «ARGH», then widens into a jagged rift onto another dimension (electric blue and violet, with the fire
+kept low underneath) that holds the command. Only the cut is timed: scrolling back up mid-cut rewinds it. Once the end has been seen, scrolling up plays a different scene
 instead: the eyes stay, horns rise behind the title, a grin laughs with flying «HA», clawed fingers come out of the
 fire and slam the ground on every laugh, fire burns behind, two new lines decrypt and burn away, and the
-fire cools back into the folder; scrolling down from there plays the forward scene again. Reduced motion
-keeps folder, text and command, still.
+fire cools back into the folder (the rift closes first); scrolling down from there plays the forward scene again. Reduced motion
+keeps folder, text and command, still. Drawing is one `drawImage` per cell from a glyph atlas that already holds every colour at 12
+opacities, so cost grows with the number of cells: on large screens the characters grow so the grid stays under 12,000
+cells, and the canvas is redrawn at most 60 times a second (also on 120 Hz screens) and 30 when nothing is scrolling.
 
 **Tests.**
 
