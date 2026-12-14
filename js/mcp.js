@@ -2,7 +2,8 @@
    In fondo alla pagina tutto diventa nero: un file disegnato in caratteri (rocciamusic-mcp) si scrive dall'alto,
    le frasi si decifrano, dietro il file si aprono occhi rossi, il file trema e si crepa, si strappa ed esce l'inferno,
    dal fuoco sale una spada rossa e taglia la scena in due. Poi resta il comando da incollare in Claude Code.
-   Tutto è guidato dallo scorrimento e reversibile; solo il colpo di spada è a tempo, una volta superata la soglia.
+   Tutto è guidato dallo scorrimento e reversibile. Il colpo di spada è a tempo: parte oltre la soglia e, quando si
+   risale, si riavvolge (le metà si richiudono, la spada torna dritta, il fuoco riprende).
    Stesso linguaggio ASCII di RocciaKarats.com e RocciaTech.com: rampa, celle, fronte bianco, sfarfallio.
    Una sola tela, disegnata solo con la sezione in vista; i caratteri arrivano da un atlante disegnato una volta. */
 (function () {
@@ -60,6 +61,7 @@
   const scintille = [];
   const scuoti = [0, 0];
   let fuocoVivo = false;
+  let verso = 0, seme = 2463534242;                                             // il colpo: 1 avanza, -1 si riavvolge
 
   // ---------- atlante: ogni segno in ogni colore, disegnato una volta
   const costruisciAtlante = () => {
@@ -265,17 +267,20 @@
   const passoFuoco = (fonte, extra, apre, interno) => {
     if (!fuocoVivo && fonte <= 0 && !(interno && apre > 0.02)) return;
     let vivo = 0;
-    const ei = Math.floor(extra), ef = extra - ei;
+    const ei = Math.floor(extra), ef = ((extra - ei) * 65536) | 0;
+    let z = seme;                                            // xorshift: un numero a caso per cella, senza Math.random
     for (let r = 1; r < rig; r++) {
       const base = r * col;
       for (let q = 0; q < col; q++) {
         const da = base + q, h = calore[da];
         if (!h) { calore[da - col] = 0; continue; }
-        const rn = (Math.random() * 3.99) | 0, giu = (rn & 1) + ei + (Math.random() < ef ? 1 : 0);
+        z ^= z << 13; z ^= z >>> 17; z ^= z << 5;
+        const rn = z & 3, giu = (rn & 1) + ei + (((z >>> 8) & 0xffff) < ef ? 1 : 0);
         calore[da - col - rn + 1] = h > giu ? h - giu : 0;
         vivo = 1;
       }
     }
+    seme = z || 1;
     const ult = (rig - 1) * col;
     for (let q = 0; q < col; q++) calore[ult + q] = fonte > 0 ? Math.round(CALDO * fonte * (0.78 + 0.22 * Math.random())) : calore[ult + q] >> 1;
     if (interno && apre > 0.02) {                            // dalla cartella aperta sale l'inferno
@@ -345,7 +350,10 @@
     if (p.spada > 0 && tau < 0.9) {
       const L = Math.min(H * 0.64, 760), px = W / 2, py = H + L * 0.3 + (H * 0.62 - H - L * 0.3) * p.spada;
       const ang = tau < 0 ? 0 : dolce(clamp(tau / 0.2)) * 2.2;
-      if (tau > 0 && tau < 0.32) [0.28, 0.56, 0.84].forEach((d, k) => spada(px, py, L, Math.max(0, ang - d), (0.42 - k * 0.13) * (1 - tau / 0.32), tick));
+      if (tau > 0 && tau < 0.32) {                          // la scia segue la lama, anche quando torna indietro
+        const f = verso > 0 ? 1 - tau / 0.32 : tau < 0.24 ? clamp(tau / 0.08) : 0;
+        if (f > 0) [0.28, 0.56, 0.84].forEach((d, k) => spada(px, py, L, clamp(ang - d * verso, 0, 2.2), (0.42 - k * 0.13) * f, tick));
+      }
       spada(px, py, L, ang, Math.min(1, p.spada * 1.6), tick);
     }
     for (const e of scintille) {
@@ -358,9 +366,8 @@
     cx.clearRect(0, 0, tela.width, tela.height);
     const cwd = cw * dpr, chd = ch * dpr;
     let ultimaA = -1;
-    for (let i = 0; i < n; i++) {
+    for (let r = 0, i = 0; r < rig; r++) for (let q = 0; q < col; q++, i++) {
       const sg = G[i]; if (!sg) continue;
-      const q = i % col, r = (i / col) | 0;
       let x = q * cwd, y = r * chd, a = A[i];
       if (taglio) {
         const sotto = (x + cwd / 2 - taglio.lx) * taglio.nx + (y + chd / 2 - taglio.ly) * taglio.ny > 0;
@@ -398,15 +405,23 @@
   // ---------- versione viva
   scena.classList.add('mcp--vivo');
   fine.inert = true;
-  let cartellaAttiva = true, vista = false, id = 0, ultimo = 0, accFuoco = 0, tScuoti = 0, colpo = -1, sparato = false, apriPrima = 0, alto = 0, finale = false;
+  let cartellaAttiva = true, vista = false, id = 0, ultimo = 0, accFuoco = 0, tScuoti = 0, colpoT = 0, sparato = false, apriPrima = 0, alto = 0, finale = false;
+
+  const stili = new Map();
+  const stile = (el, prop, val) => {                         // scrive nel DOM solo se il valore cambia
+    let m = stili.get(el); if (!m) stili.set(el, (m = {}));
+    if (m[prop] !== val) { m[prop] = val; el.style[prop] = val; }
+  };
 
   const quadro = (adesso) => {
     const t = adesso / 1000, dt = Math.min(0.05, ultimo ? (adesso - ultimo) / 1000 : 0.016);
     ultimo = adesso;
     const s = 1 - scena.getBoundingClientRect().top / (alto || innerHeight);
-    if (s >= T.colpo && colpo < 0) { colpo = adesso; sparato = false; }
-    else if (s < T.colpo - 0.05 && colpo >= 0) colpo = -1;
-    const tau = colpo < 0 ? -1 : (adesso - colpo) / 1000;
+    // il colpo avanza oltre la soglia e si riavvolge (un po' più svelto) quando si risale; in mezzo continua dov'era
+    if (s >= T.colpo) verso = 1; else if (s < T.colpo - 0.04) verso = -1;
+    colpoT = clamp(colpoT + (verso > 0 ? dt : verso < 0 ? -dt * 1.4 : 0), 0, 1.6);
+    if (!colpoT) sparato = false;
+    const tau = colpoT > 0 ? colpoT : -1;
     const p = fasi(s), tick = Math.floor(adesso / 80);
     // frasi
     decifra(frasi[0], p.f1, p.via, Math.floor(adesso / 70));
@@ -422,7 +437,7 @@
     accFuoco += dt;
     while (accFuoco > 1 / 30) {
       accFuoco -= 1 / 30;
-      if (tau < 0) passoFuoco(p.fuoco * 0.92, Math.max(0.04, 0.95 - 0.9 * p.fuoco), p.apre, true);
+      if (tau < 0.24) passoFuoco(p.fuoco * 0.92, Math.max(0.04, 0.95 - 0.9 * p.fuoco), p.apre, true);
       else passoFuoco(0, 2.6, 0, false);
     }
     // scintille: dal fuoco, dalla cartella che si apre, dal colpo
@@ -436,7 +451,7 @@
     }
     if (tau > 1.1 && Math.random() < dt * 5) scintilla(Math.random() * W, H + 4, (Math.random() - 0.5) * 16, -(20 + Math.random() * 40), 3 + Math.random() * 3);
     const lx = W / 2, ly = H * 0.52, dX = Math.cos(FI), dY = Math.sin(FI), nX = -dY, nY = dX;
-    if (tau >= 0.22 && !sparato) {
+    if (tau >= 0.22 && !sparato && verso > 0) {
       sparato = true;
       for (let k = 0; k < 110; k++) {
         const along = (Math.random() - 0.5) * Math.max(W, H) * 1.3, lato = Math.random() < 0.5 ? -1 : 1, v = 60 + Math.random() * 280;
@@ -459,15 +474,15 @@
     disegna(taglio);
     // luce, linea, lampo, scossa
     const spento = tau < 0 ? 0 : clamp((tau - 0.24) / 0.5);
-    aura.style.opacity = (Math.max(p.trema * 0.5, p.fuoco * 0.85, p.spada) * (1 - spento) + (tau > 0.9 ? 0.12 : 0)).toFixed(3);
+    stile(aura, 'opacity', (Math.max(p.trema * 0.5, p.fuoco * 0.85, p.spada) * (1 - spento) + (tau > 0.9 ? 0.12 : 0)).toFixed(2));
     const k = tau < 0 ? 0 : dolce(clamp((tau - 0.12) / 0.12));
-    taglioEl.style.transform = `translate(-50%,-50%) rotate(${FI}rad) scaleX(${k.toFixed(3)})`;
-    taglioEl.style.opacity = tau < 0 ? '0' : (1 - 0.6 * clamp((tau - 0.6) / 0.8)).toFixed(3);
-    lampoEl.style.opacity = tau < 0.22 ? '0' : (0.85 * (1 - clamp((tau - 0.22) / 0.4))).toFixed(3);
+    stile(taglioEl, 'transform', `translate(-50%,-50%) rotate(${FI}rad) scaleX(${k.toFixed(3)})`);
+    stile(taglioEl, 'opacity', tau < 0 ? '0' : (1 - 0.6 * clamp((tau - 0.6) / 0.8)).toFixed(2));
+    stile(lampoEl, 'opacity', verso < 0 || tau < 0.22 ? '0' : (0.85 * (1 - clamp((tau - 0.22) / 0.4))).toFixed(2));
     let amp = 0;
     if (tau < 0) amp = Math.max(0, p.trema - 0.6) * 5 + (p.apre > 0 && p.apre < 1 ? 7 * (1 - p.apre) : 0);
-    else if (tau > 0.22 && tau < 0.62) amp = 12 * (1 - (tau - 0.22) / 0.4);
-    tela.style.transform = amp > 0.3 ? `translate3d(${((Math.random() * 2 - 1) * amp).toFixed(1)}px,${((Math.random() * 2 - 1) * amp * 0.7).toFixed(1)}px,0)` : '';
+    else if (verso > 0 && tau > 0.22 && tau < 0.62) amp = 12 * (1 - (tau - 0.22) / 0.4);
+    stile(tela, 'transform', amp > 0.3 ? `translate3d(${((Math.random() * 2 - 1) * amp).toFixed(1)}px,${((Math.random() * 2 - 1) * amp * 0.7).toFixed(1)}px,0)` : '');
     const apribile = tau < 0 && p.scan >= 1 && p.apre < 0.05;
     if (apribile !== cartellaAttiva) { cartellaAttiva = apribile; cartella.classList.toggle('attiva', apribile); cartella.tabIndex = apribile ? 0 : -1; if (!apribile) sopra = false; }
     const ora = tau > 0.75;
@@ -481,7 +496,7 @@
   new ResizeObserver(ridimensiona).observe(palco);
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting && !vista) { vista = true; ultimo = 0; id = requestAnimationFrame(giro); }
-    else if (!e.isIntersecting && vista) { vista = false; cancelAnimationFrame(id); tela.style.transform = ''; }
+    else if (!e.isIntersecting && vista) { vista = false; cancelAnimationFrame(id); stile(tela, 'transform', ''); }
   }).observe(scena);
   document.fonts?.load('500 12px RocciaMono').then(() => { if (W) costruisciAtlante(); }, () => {});
 
