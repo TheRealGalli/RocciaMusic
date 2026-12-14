@@ -32,3 +32,6 @@
   background: #202026; color: #fff; font-size: .85rem; line-height: 1.4;
   text-align: center; pointer-events: none; box-shadow: 0 4px 24px #0008;
 }
+
+/* Shared link: until the first touch, the browser's "tap Play" notice is not shown (any touch starts the track). */
+.is-shared-track.awaiting-touch .track-playback-error { display: none; }

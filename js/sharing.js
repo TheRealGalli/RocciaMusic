@@ -89,20 +89,29 @@
   const audio = document.getElementById('music-audio');
   const play = target.querySelector('.track-play-btn');
   if (!audio || !play) return;
-  target.classList.add('is-shared-track');
-  const prompt = document.createElement('button');
-  prompt.type = 'button';
-  prompt.className = 'shared-track-start';
-  prompt.textContent = '▶ Ascolta questa traccia';
-  prompt.setAttribute('aria-label', `Ascolta ${target.querySelector('.track-title').textContent.trim()}`);
-  target.append(prompt);
-  prompt.addEventListener('click', (event) => { event.stopPropagation(); play.click(); });
-  // Never create another audio element or change the playback/seek/MediaSession logic.
-  const clearPrompt = () => {
-    prompt.remove();
-    audio.removeEventListener('playing', clearPrompt);
+  target.classList.add('is-shared-track', 'awaiting-touch');
+  // Phones block sound until the visitor touches the page, so there is no button to press:
+  // the track starts on its own when the browser allows it, otherwise on the first touch anywhere.
+  const hideBlockedNotice = () => target.querySelectorAll('.track-playback-error').forEach((n) => n.remove());
+  const GESTURES = ['touchend', 'click', 'keydown'];
+  const disarm = () => {
+    target.classList.remove('awaiting-touch');
+    GESTURES.forEach((type) => document.removeEventListener(type, onGesture, true));
   };
-  audio.addEventListener('playing', clearPrompt);
+  function onGesture(event) {
+    disarm();
+    if (!audio.paused) return;
+    // A tap on any track's own controls does what it says; any other touch starts the shared track.
+    if (event.target.closest && event.target.closest('.track-play-btn, .track-share-btn, .track-download-btn, .track-progress, .giradischi-vinyl-wrap, a, button, input')) return;
+    play.click();
+  }
+  GESTURES.forEach((type) => document.addEventListener(type, onGesture, true));
+  const onPlaying = () => {
+    disarm();
+    hideBlockedNotice();
+    audio.removeEventListener('playing', onPlaying);
+  };
+  audio.addEventListener('playing', onPlaying);
   const intro = document.getElementById('intro');
   if (intro) intro.classList.add('is-hidden');
   requestAnimationFrame(() => target.scrollIntoView({ block: 'center', behavior: 'instant' }));
