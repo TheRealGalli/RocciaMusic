@@ -132,8 +132,10 @@ def card(track):
 def page(track):
     track_id = track['id']
     title = escape(share_title(track), quote=True)
-    if track['beat']:
+    if track['beat'] and track['cipher']:
         description = escape(f"Ascolta il beat {split_title(track)[1]} su {SITE_NAME}. Titolo non ancora annunciato: apri e premi play.", quote=True)
+    elif track['beat']:
+        description = escape(f"Ascolta il beat {track['title']} su {SITE_NAME}. Apri il brano e premi play.", quote=True)
     else:
         description = escape(f"Ascolta {track['title']} su {SITE_NAME}. Apri il brano e premi play.", quote=True)
     button = 'background: #28a833; color: #000;' if track['beat'] else 'background: #c90020; color: #fff;'
