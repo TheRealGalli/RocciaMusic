@@ -97,7 +97,8 @@ Phones get a smaller video without audio; reduced motion or data saver keep the 
 **MCP section (`css/mcp.css`, `js/mcp.js`).** The `#mcp` scene at the bottom: a 400svh scroll-driven, reversible ASCII
 scene on one canvas (folder, eyes, fire, sword, the cut), ending with the command and a Copy button. Only the cut is
 timed: scrolling back up mid-cut rewinds it. Once the end has been seen, scrolling up plays a different scene
-instead: the eyes stay, a grin laughs with flying «HA», fire burns behind, two new lines decrypt and burn away, and the
+instead: the eyes stay, horns rise behind the title, a grin laughs with flying «HA», clawed fingers come out of the
+fire and slam the ground on every laugh, fire burns behind, two new lines decrypt and burn away, and the
 fire cools back into the folder; scrolling down from there plays the forward scene again. Reduced motion
 keeps folder, text and command, still.
 

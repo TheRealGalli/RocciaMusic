@@ -19,6 +19,7 @@
   const lampoEl = scena.querySelector('.mcp-lampo');
   const fine = scena.querySelector('.mcp-fine');
   const cartella = scena.querySelector('.mcp-cartella');
+  const titoloEl = scena.querySelector('#mcp-titolo');
   const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- segni, colori, tempi
@@ -383,31 +384,155 @@
     cta: tra(s, [3.2, 3.5]),
     occhi: sale(s, 3.45, 3.2) * (1 - sale(s, 1.5, 1.25)),
     risata: sale(s, 3.3, 3.0) * (1 - sale(s, 2.3, 2.0)),
+    mani: sale(s, 3.28, 2.98) * (1 - sale(s, 2.35, 2.05)),
+    corna: sale(s, 3.22, 2.9) * (1 - sale(s, 2.3, 2.0)),
     fuoco: sale(s, 3.35, 3.0) * (1 - sale(s, 2.2, 1.75)),
     f1: sale(s, 3.15, 2.85), f2: sale(s, 2.95, 2.65), via: sale(s, 1.65, 1.35),
     forma: sale(s, 2.15, 1.55),
   });
 
   // «HA» grande, in caratteri: la scritta è disegnata una volta e poi letta cella per cella
-  let haMask = [], haW = 0, haH = 0;
+  let haMask = [], haAlone = [], haW = 0, haH = 0;
   const costruisciRisata = () => {
-    haH = clamp(Math.round(rig * 0.1), 6, 12);
+    haH = clamp(Math.round(rig * 0.1), 9, 11);              // mai sotto le 9 righe: sotto, le lettere si impastano
     const pxH = haH * ch, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
     const famiglia = 'Anton, Impact, "Arial Narrow", sans-serif';
     x.font = `400 100px ${famiglia}`;
     const su = x.measureText('HA').actualBoundingBoxAscent || 72;    // la scritta riempie le righe, qualunque font arrivi
     const font = `400 ${Math.round(100 * pxH * 0.94 / su)}px ${famiglia}`;
     x.font = font;
-    haW = Math.max(4, Math.ceil(x.measureText('HA').width / cw) + 1);
+    const largo = 1.35, wH = x.measureText('H').width * largo, wA = x.measureText('A').width * largo;   // lettere allargate: i buchi restano aperti
+    const pH = cw * 0.5, pA = pH + wH + cw * 1.3;           // una cella e mezza tra la H e la A
+    haW = Math.max(4, Math.ceil((pA + wA) / cw) + 1);
     c.width = haW; c.height = haH;
-    x.scale(1 / cw, 1 / ch); x.font = font; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-    x.fillText('HA', cw * 0.5, pxH * 0.97);
+    x.setTransform(largo / cw, 0, 0, 1 / ch, 0, 0); x.font = font; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+    x.fillText('H', pH / largo, pxH * 0.97);
+    x.fillText('A', pA / largo, pxH * 0.97);
     const d = x.getImageData(0, 0, haW, haH).data;
-    haMask = [];
-    for (let r = 0; r < haH; r++) for (let q = 0; q < haW; q++) { const a = d[(r * haW + q) * 4 + 3] / 255; if (a > 0.22) haMask.push(q, r, a); }
+    haMask = []; haAlone = [];
+    const pieno = (q, r) => q >= 0 && r >= 0 && q < haW && r < haH && d[(r * haW + q) * 4 + 3] > 120;
+    for (let r = -1; r <= haH; r++) for (let q = -1; q <= haW; q++) {
+      if (pieno(q, r)) haMask.push(q, r, d[(r * haW + q) * 4 + 3] / 255);
+      else if (pieno(q - 1, r) || pieno(q + 1, r) || pieno(q, r - 1) || pieno(q, r + 1)) haAlone.push(q, r);   // il bordo nero
+    }
   };
   const risate = [];
   const ride = (x, y, vx, vy) => { if (risate.length < 8) risate.push({ x, y, vx, vy, v: 1.3, m: 1.3, k: Math.random() < 0.5 ? ROSSO : ARANCIO }); };
+
+  // tubi: tratti spessi che si assottigliano, riempiti a caratteri (dita, artigli, corna); pts = x, y, raggio in pixel
+  let luceX = 0, luceY = -1, tuboBox = new Float32Array(64);                               // da dove arriva la luce sui tubi
+  const tubo = (pts, tinta, piu = 0) => {                   // piu: allarga il tratto (per l'alone nero)
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let k = 0; k < pts.length; k += 3) {
+      const r = pts[k + 2] + cw + piu;
+      if (pts[k] - r < x0) x0 = pts[k] - r;
+      if (pts[k] + r > x1) x1 = pts[k] + r;
+      if (pts[k + 1] - r < y0) y0 = pts[k + 1] - r;
+      if (pts[k + 1] + r > y1) y1 = pts[k + 1] + r;
+    }
+    const q0 = Math.max(0, Math.floor(x0 / cw)), q1 = Math.min(col - 1, Math.floor(x1 / cw));
+    const r0 = Math.max(0, Math.floor(y0 / ch)), r1 = Math.min(rig - 1, Math.floor(y1 / ch));
+    const ns = pts.length / 3 - 1, minimo = cw * 0.5;
+    const sx0 = tuboBox.length < ns * 4 ? (tuboBox = new Float32Array(ns * 4 + 64)) : tuboBox;   // il riquadro di ogni tratto
+    for (let k = 0, j = 0; k < ns; k++, j += 3) {
+      const rr = Math.max(minimo, pts[j + 2], pts[j + 5]) + piu;
+      sx0[k * 4] = Math.min(pts[j], pts[j + 3]) - rr; sx0[k * 4 + 1] = Math.max(pts[j], pts[j + 3]) + rr;
+      sx0[k * 4 + 2] = Math.min(pts[j + 1], pts[j + 4]) - rr; sx0[k * 4 + 3] = Math.max(pts[j + 1], pts[j + 4]) + rr;
+    }
+    for (let r = r0; r <= r1; r++) for (let q = q0; q <= q1; q++) {
+      const px = (q + 0.5) * cw, py = (r + 0.5) * ch;
+      let best = 0, lungo = 0, lux = 0;
+      for (let k = 0, j = 0; k < ns; k++, j += 3) {
+        if (px < sx0[k * 4] || px > sx0[k * 4 + 1] || py < sx0[k * 4 + 2] || py > sx0[k * 4 + 3]) continue;
+        const ax = pts[j], ay = pts[j + 1], vx = pts[j + 3] - ax, vy = pts[j + 4] - ay;
+        const u = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1));
+        const rr = Math.max(minimo, pts[j + 2] + (pts[j + 5] - pts[j + 2]) * u) + piu;
+        const ddx = px - ax - vx * u, ddy = py - ay - vy * u, f = 1 - Math.sqrt(ddx * ddx + ddy * ddy) / rr;
+        if (f > best) { best = f; lungo = (k + u) / ns; lux = (ddx * luceX + ddy * luceY) / rr; }
+      }
+      if (best > 0) tinta(lungo, best, r * col + q, q, r, lux);
+    }
+  };
+
+  // le mani: in primo piano, in basso, escono dal fuoco; solo le dita ad artiglio, che sbattono per terra
+  const DITA = [   // nocca (x verso fuori), altezza, dove cade l'artiglio, pendenza, spessore: in unità della mano
+    [-0.66, 0.5, -0.3, 0.14, 0.1],                           // il pollice, verso il centro
+    [-0.31, 0.84, 0.22, 0.06, 0.112],
+    [0.03, 0.97, 0.3, 0, 0.118],
+    [0.37, 0.86, 0.36, -0.06, 0.11],
+    [0.69, 0.64, 0.4, -0.12, 0.095],
+  ];
+  let alfaMano = 1, tickMano = 0;
+  const buca = (lungo, f, i, q, r) => { if (sfuma(r) > 0.6) G[i] = 0; };   // l'alone nero che stacca le dita dal fuoco, non sul fondo
+  const sfuma = (r) => clamp((H - (r + 0.5) * ch) / (ch * 3));   // verso il fondo le dita si perdono nel fuoco
+  const dito = (lungo, f, i, q, r, lux) => {
+    const a = 255 * alfaMano * sfuma(r); if (a < 3) return;
+    if (f < 0.2) { G[i] = 11 + ((hash(q, r + tickMano) * 4) | 0); K[i] = ROSSO; A[i] = a; return; }          // bordo vivo che sfarfalla
+    if (f > 0.3 && Math.abs(lungo - 0.67) < 0.035) { G[i] = g('='); K[i] = ROSSO; A[i] = a; return; }   // la piega della nocca
+    if (lux > 0.25 && f < 0.7) { G[i] = 13; K[i] = ROSSO; A[i] = a; }                       // il lato in luce
+    else if (lux < -0.3) { G[i] = 12; K[i] = ROSSO_SCURO; A[i] = a * 0.75; }               // il lato in ombra
+    else { G[i] = 10; K[i] = ROSSO_SCURO; A[i] = a * 0.95; }
+  };
+  const unghia = (lungo, f, i, q, r, lux) => {
+    const a = 255 * alfaMano * sfuma(r); if (a < 3) return;
+    if (f < 0.22) { G[i] = 12; K[i] = ROSA; }
+    else { const luce = lux > 0.1 || lungo > 0.82; G[i] = luce ? 14 : 13; K[i] = luce ? BIANCO : ROSA; }
+    A[i] = a;
+  };
+  const alzata = (ph) => (ph < 0.5 ? dolce(ph / 0.5) : ph < 0.86 ? 1 : 1 - ((ph - 0.86) / 0.14) ** 2);
+  const posaMano = (lato, t, rp) => {                        // la sinistra sbatte sulle risate pari, la destra sulle dispari
+    const U = Math.min(W * 0.34, H * 0.34), V = Math.min(H * 0.3, U * 1.45);   // largo e alto: sul telefono le dita si allungano
+    const ph = (t * 1.2 + (lato > 0 ? 0.5 : 0)) % 1;
+    const x = W / 2 + lato * Math.min(W * 0.29, W / 2 - 0.45 * U);
+    const y = H - ch * 2.6 - alzata(ph) * V * 0.3 + (1 - rp.mani) * V * 1.4;   // dove gli artigli toccano terra
+    return { x, y, U, V, ph };
+  };
+  const unghie = [];                                         // le punte, per le crepe dell'urto
+  const mano = (m, dy, lato, alfa, tick, alone) => {
+    alfaMano = alfa; tickMano = tick; luceX = -lato * 0.55; luceY = -0.83;   // luce dall'alto, dal lato del viso
+    const { x: hx, U, V } = m, gy = m.y + dy, X = (x) => hx + x * U * lato, Y = (y) => gy - y * V;
+    const corpi = [], punte = [];
+    unghie.length = 0;
+    for (const [ox, hk, rx, pende, sp] of DITA) {
+      const r = sp * U;
+      corpi.push([X(ox - pende), Y(-0.9), r, X(ox - pende * 0.4), Y(hk * 0.55), r * 0.95, X(ox), Y(hk), r * 0.88, X(ox + rx * 0.5), Y(hk * 0.92), r * 0.75]);
+      punte.push([X(ox + rx * 0.45), Y(hk * 0.92), r * 0.7, X(ox + rx * 0.9), Y(hk * 0.55), r * 0.5, X(ox + rx * 1.02), Y(-0.01), 0]);   // l'uncino
+      unghie.push(X(ox + rx * 1.02), Y(0));
+    }
+    if (alone) { for (const p of corpi) tubo(p, buca, cw * 0.9); for (const p of punte) tubo(p, buca, cw * 0.7); }
+    for (const p of corpi) tubo(p, dito);
+    for (const p of punte) tubo(p, unghia);                  // gli artigli davanti alle dita
+    luceX = 0; luceY = -1;
+  };
+  const urti = [{ t: -9 }, { t: -9 }];
+  let tUrto = -9;
+
+  // le corna: escono dall'ombra sopra gli occhi e salgono dietro al titolo
+  const misuraCorna = () => {
+    const tr = titoloEl ? titoloEl.getBoundingClientRect() : null, pr = palco.getBoundingClientRect();
+    const base = geo.ey - geo.eh * 1.1;
+    geo.cornaY = tr && tr.height ? Math.min(tr.top - pr.top + tr.height * 0.05, base - geo.ew * 1.2) : base - geo.ew * 2;
+  };
+  const corno = (lato, c, dy, tick) => {
+    const bx = geo.ex + lato * geo.dx * 0.72, by = geo.ey - geo.eh * 1.25 + dy, largo = W / 2 - geo.ew * 0.3;
+    const alto = Math.min(by - geo.cornaY, geo.ew * 3.3), giu = (1 - c) * alto * 0.7;
+    const kx = geo.ex + lato * Math.min(geo.dx * 2.2, largo), ky = by - alto * 0.42, tx = geo.ex + lato * Math.min(geo.dx * 1.6, largo - geo.ew * 0.2), ty = by - alto;
+    const pts = [], rb = geo.ew * 0.48;
+    for (let k = 0; k <= 12; k++) {
+      const u = k / 12, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), d = u * u;
+      pts.push(a * bx + b * kx + d * tx, a * by + b * ky + d * ty + giu, rb * Math.pow(1 - u, 0.85));
+    }
+    tubo(pts, (lungo, f, i) => { if (lungo > 0.3 && c > 0.5) G[i] = 0; }, cw * 0.9);
+    tubo(pts, (lungo, f, i, q, r) => {
+      const ombra = clamp(lungo / 0.26) * c;                 // la base sfuma nel buio
+      if (ombra <= 0.02) return;
+      let sg, k, a;
+      if ((lungo * 9) % 1 < 0.2 && lungo < 0.86 && f > 0.2) { sg = g('='); k = ROSSO; a = 230; }   // gli anelli
+      else if (f < 0.32) { sg = 11 + ((hash(q, r + tick) * 4) | 0); k = lungo > 0.8 ? ROSA : ROSSO; a = 255; }
+      else { sg = f > 0.6 ? 10 : 12; k = lungo > 0.8 ? ROSSO : ROSSO_SCURO; a = 240; }
+      G[i] = sg; K[i] = k; A[i] = a * ombra;
+    });
+  };
 
   // la bocca: un ghigno con gli angoli in su, denti bianchi sopra e sotto, la gola che brucia
   const bocca = (mx, my, mw, mh, aperto, tick) => {
@@ -453,13 +578,18 @@
     disegnaFuoco();
     for (const e of risate) {                                // le «HA» stanno dietro al viso
       const f = e.v / e.m, sx = ((hash(tick, e.m * 97) * 3) | 0) - 1;
-      const q0 = Math.round(e.x / cw - haW / 2) + sx, r0 = Math.round(e.y / ch - haH / 2);
+      const q0 = Math.round(e.x / cw - haW / 2) + sx, r0 = Math.round(e.y / ch - haH / 2), forza = Math.min(1, f * 1.6);
+      if (forza > 0.45) for (let m = 0; m < haAlone.length; m += 2) {   // il bordo nero le stacca dal fuoco
+        const q = q0 + haAlone[m], r = r0 + haAlone[m + 1];
+        if (q >= 0 && r >= 0 && q < col && r < rig) G[r * col + q] = 0;
+      }
       for (let m = 0; m < haMask.length; m += 3) {
         const a = haMask[m + 2];
-        metti(q0 + haMask[m], r0 + haMask[m + 1], 1 + Math.round(a * (RAMPA.length - 2)), f > 0.8 ? GIALLO : e.k, 200 * Math.min(1, f * 1.6) * a);
+        metti(q0 + haMask[m], r0 + haMask[m + 1], a > 0.7 ? 14 : a > 0.45 ? 13 : 12, f > 0.8 ? GIALLO : e.k, 255 * forza * (0.55 + 0.45 * a));
       }
     }
     const ridi = rp.risata * battito;
+    if (rp.corna > 0.01) { const dy = -ridi * ch * 0.6; corno(-1, rp.corna, dy, tick); corno(1, rp.corna, dy, tick); }
     if (rp.occhi > 0) {                                      // a ogni risata gli occhi si stringono e saltano
       const ap = rp.occhi * batti(t, 3.7, 1.3) * (1 - 0.42 * ridi), dy = -ridi * ch * 0.6;
       occhio(geo.ex - geo.dx, geo.ey + dy, geo.ew, geo.eh, -1, ap, 0, 1);
@@ -470,6 +600,24 @@
       bocca(geo.ex, geo.ey + geo.eh * 3.1 - ridi * ch * 0.4, mw, geo.eh * 1.5 * rp.risata, 0.15 + 0.85 * battito, tick);
     }
     if (rp.forma > 0) cartellaDalFuoco(rp.forma, tick);
+    if (rp.mani > 0.01) for (const lato of [-1, 1]) {      // le mani, davanti a tutto
+      const m = posaMano(lato, t, rp), alfa = clamp(rp.mani * 1.5), lift = m.V * 0.3;
+      if (m.ph > 0.86) { mano(m, -lift * 0.7, lato, alfa * 0.14, tick, false); mano(m, -lift * 0.35, lato, alfa * 0.3, tick, false); }   // la scia mentre sbatte
+      mano(m, 0, lato, alfa, tick, true);
+      const u = urti[lato > 0 ? 1 : 0], e = (t - u.t) / 0.32;   // l'urto: raggi obliqui da ogni artiglio
+      if (e >= 0 && e < 1) {
+        const a = 255 * (1 - e), colore = e < 0.22 ? BIANCO : e < 0.5 ? GIALLO : ARANCIO;
+        const L = u.U * (0.18 + 0.72 * dolce(Math.min(1, e * 1.8))), da = L * (0.12 + 0.72 * e), passo = Math.min(cw, ch) * 0.85;
+        for (let p = 0; p < u.punte.length; p += 2) for (let j = 0; j < 3; j++) {   // tre raggi a ventaglio per artiglio, inclinati verso fuori
+          const ang = (-90 + (j - 1) * 34 + (p / 2 - 2) * 9 * u.lato + (hash(p, j) - 0.5) * 16) * Math.PI / 180, dx = Math.cos(ang), dy = Math.sin(ang);
+          const sg = g(Math.abs(dx) < 0.38 ? '|' : Math.abs(dy) < 0.38 ? '-' : dx * dy < 0 ? '/' : '\\');
+          for (let d = da; d <= L * (j === 1 ? 1.3 : 1); d += passo) {
+            const k = (d - da) / Math.max(1, L - da);        // la testa del raggio è più chiara della coda
+            metti(Math.round((u.punte[p] + dx * d) / cw), Math.round((u.punte[p + 1] + dy * d) / ch), sg, k > 0.6 ? colore : e < 0.5 ? ARANCIO : ROSSO, a * (0.45 + 0.55 * k));
+          }
+        }
+      }
+    }
     disegnaScintille();
   };
 
@@ -519,6 +667,10 @@
   let modo = 'andata', ultimaRisata = -1, intatta = false;
   let cartellaAttiva = true, vista = false, id = 0, ultimo = 0, accFuoco = 0, tScuoti = 0, colpoT = 0, sparato = false, apriPrima = 0, alto = 0, finale = false;
 
+  const scossa = (ax, ay) => {                              // trema ma si ingrandisce quanto basta: i bordi neri non si vedono mai
+    const x = (Math.random() * 2 - 1) * ax, y = (Math.random() * 2 - 1) * ay, k = 1 + (2 * Math.max(ax, ay) + 2) / Math.min(W, H);
+    return `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${k.toFixed(4)})`;
+  };
   const stili = new Map();
   const stile = (el, prop, val) => {                         // scrive nel DOM solo se il valore cambia
     let m = stili.get(el); if (!m) stili.set(el, (m = {}));
@@ -561,14 +713,23 @@
     const battito = Math.pow(Math.abs(Math.sin(t * Math.PI * 2.4)), 0.6);
     accFuoco += dt;
     while (accFuoco > 1 / 30) { accFuoco -= 1 / 30; passoFuoco(rp.fuoco * 0.72, rp.fuoco > 0 ? Math.max(0.14, 0.95 - 0.8 * rp.fuoco) : 1.4, 0, false); }
-    const nr = Math.floor(t * 2.4);                          // un «HA» per risata, dagli angoli della bocca
+    if (geo.cornaY === undefined) misuraCorna();
+    const nr = Math.floor(t * 2.4);                          // a ogni risata sbatte una mano, a turno, e ne vola via un «HA»
     if (nr !== ultimaRisata) {
       ultimaRisata = nr;
-      if (rp.risata > 0.35) {                                // dai lati del viso, verso fuori e in alto
-        const lato = nr % 2 ? 1 : -1, fuori = geo.dx + geo.ew * 1.05 + haW * cw * 0.5;
-        if (geo.ex + fuori + haW * cw * 0.5 < W) ride(geo.ex + lato * fuori, geo.ey + geo.eh * 2.6, lato * (30 + Math.random() * 70), -(70 + Math.random() * 70));
-        else ride(geo.ex + lato * geo.dx * 0.75, geo.ey - geo.eh * 1.6 - haH * ch * 0.5, lato * (8 + Math.random() * 24), -(50 + Math.random() * 50));   // schermo stretto: sopra gli occhi
+      const lato = nr % 2 ? 1 : -1, m = posaMano(lato, t, rp);
+      if (rp.mani > 0.5) {
+        tUrto = t;
+        urti[lato > 0 ? 1 : 0] = { t, x: m.x, y: m.y, U: m.U, V: m.V, lato, punte: DITA.flatMap(([ox, , rx]) => [m.x + (ox + rx * 1.02) * m.U * lato, m.y]) };
+        for (const [ox, , rx] of DITA) {                     // scintille da ogni artiglio
+          const px = m.x + (ox + rx * 1.02) * m.U * lato;
+          for (let k = 0; k < 5; k++) scintilla(px, m.y - ch * 0.5, (Math.random() - 0.5) * 260, -(60 + Math.random() * 200), 0.3 + Math.random() * 0.5);
+        }
+        const r = Math.min(rig - 1, Math.round(m.y / ch));   // una fiammata lungo la terra colpita
+        for (let q = Math.max(0, Math.floor((m.x - m.U * 0.9) / cw)); q <= Math.min(col - 1, Math.floor((m.x + m.U * 0.9) / cw)); q++) if (Math.random() < 0.7) calore[r * col + q] = CALDO;
+        fuocoVivo = true;
       }
+      if (rp.risata > 0.35) ride(clamp(m.x - lato * m.U * 0.1, haW * cw * 0.5, W - haW * cw * 0.5), m.y - m.V * 1.05 - haH * ch * 0.5, lato * (20 + Math.random() * 50), -(70 + Math.random() * 60));
     }
     if (rp.cta > 0.5 && Math.random() < dt * 5) scintilla(Math.random() * W, H + 4, (Math.random() - 0.5) * 16, -(20 + Math.random() * 40), 3 + Math.random() * 3);
     aggiornaScintille(dt);
@@ -578,8 +739,8 @@
     stile(taglioEl, 'transform', `translate(-50%,-50%) rotate(${FI}rad) scaleX(1)`);
     stile(taglioEl, 'opacity', (0.4 * rp.cta).toFixed(2));
     stile(lampoEl, 'opacity', '0');
-    const amp = rp.risata * battito * 3;
-    stile(tela, 'transform', amp > 0.4 ? `translate3d(${((Math.random() * 2 - 1) * amp).toFixed(1)}px,${((Math.random() * 2 - 1) * amp).toFixed(1)}px,0)` : '');
+    const amp = rp.risata * battito * 3 + 10 * clamp(1 - (t - tUrto) / 0.16) * rp.mani;
+    stile(tela, 'transform', amp > 0.4 ? scossa(amp, amp) : '');
     attivaCartella(rp.forma >= 1 && rp.occhi < 0.05);
     mostraFine(rp.cta > 0.5);
   };
@@ -652,7 +813,7 @@
     let amp = 0;
     if (tau < 0) amp = Math.max(0, p.trema - 0.6) * 5 + (p.apre > 0 && p.apre < 1 ? 7 * (1 - p.apre) : 0);
     else if (verso > 0 && tau > 0.22 && tau < 0.62) amp = 12 * (1 - (tau - 0.22) / 0.4);
-    stile(tela, 'transform', amp > 0.3 ? `translate3d(${((Math.random() * 2 - 1) * amp).toFixed(1)}px,${((Math.random() * 2 - 1) * amp * 0.7).toFixed(1)}px,0)` : '');
+    stile(tela, 'transform', amp > 0.3 ? scossa(amp, amp * 0.7) : '');
     const apribile = tau < 0 && p.scan >= 1 && p.apre < 0.05;
     attivaCartella(apribile);
     mostraFine(tau > 0.75);
