@@ -8,15 +8,17 @@
    risale prima del finale, si riavvolge. Dopo il finale, risalendo, la scena non torna indietro: il ritorno è un'altra
    scena (occhi, una bocca che ride, «HA» che volano, fuoco dietro, frasi nuove) e il fuoco si raffredda nella cartella.
    Stesso linguaggio ASCII di RocciaKarats.com e RocciaTech.com: rampa, celle, fronte bianco, sfarfallio.
-   Una sola tela, disegnata solo con la sezione in vista; i caratteri, con le loro trasparenze, arrivano da un atlante
-   disegnato una volta. */
+   Una sola tela, disegnata solo con la sezione in vista e con la scheda grafica (WebGL): tutta la griglia di caratteri
+   è una texture e un quadro è una sola chiamata, qualunque sia il numero di celle. Senza WebGL, un drawImage per cella
+   da un atlante disegnato una volta. */
 (function () {
   'use strict';
   const scena = document.getElementById('mcp');
   if (!scena) return;
   const palco = scena.querySelector('.mcp-palco');
-  const tela = scena.querySelector('.mcp-tela');
-  const cx = tela.getContext('2d');
+  let tela = scena.querySelector('.mcp-tela');
+  let gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+  let cx = gl ? null : tela.getContext('2d');
   const aura = scena.querySelector('.mcp-aura');
   const varco = scena.querySelector('.mcp-varco');
   const taglioEl = scena.querySelector('.mcp-taglio');
@@ -57,7 +59,10 @@
 
   // ---------- stato della griglia
   let W = 0, H = 0, dpr = 1, fs = 11, cw = 8, ch = 11, col = 0, rig = 0, n = 0;
-  let G = new Uint8Array(0), K = new Uint8Array(0), A = new Uint8ClampedArray(0), calore = new Uint8Array(0);
+  // segno, colore e opacità di ogni cella stanno in un solo blocco, una riga di celle dopo l'altra: la scheda grafica
+  // lo legge così com'è, come una texture alta tre griglie
+  let ultimoDisegno = -1e9;
+  let celle = new Uint8Array(0), G = celle, K = celle, A = new Uint8ClampedArray(0), calore = new Uint8Array(0);
   const CALDO = 36, MAX_CELLE = 12000;
   let atlante = null, aw = 0, ah = 0, colX = new Int32Array(0), rigaY = new Int32Array(0);
   // ogni colore in LIVELLI trasparenze già nell'atlante: il disegno è solo un drawImage per cella, mai un cambio di globalAlpha
@@ -71,6 +76,63 @@
   const scuoti = [0, 0];
   let fuocoVivo = false;
   let verso = 0, seme = 2463534242;                                             // il colpo: 1 avanza, -1 si riavvolge
+
+  // ---------- WebGL: un triangolo copre la tela; ogni pixel trova la sua cella, legge segno, colore e opacità e prende
+  // il pixel del segno dall'atlante. Le celle e i loro bordi sono quelli del disegno 2D, pixel per pixel.
+  let prog = null, texGriglia = null, texAtlante = null, U = null;
+  const FS = `precision highp float;
+uniform sampler2D griglia,segni;uniform vec2 cella,passo,dim,atl;uniform float alto;
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,alto-gl_FragCoord.y),c=floor(p/cella);
+  gl_FragColor=vec4(0.);
+  if(c.x>=dim.x||c.y>=dim.y)return;
+  float x=(c.x+.5)/dim.x,y=(c.y+.5)/(3.*dim.y),terzo=1./3.;
+  float s=floor(texture2D(griglia,vec2(x,y)).r*255.+.5),a=texture2D(griglia,vec2(x,y+2.*terzo)).r;
+  if(s<.5||a<2.5/255.)return;
+  float k=floor(texture2D(griglia,vec2(x,y+terzo)).r*255.+.5);
+  vec2 l=floor(p)-floor(c*cella+.5);
+  gl_FragColor=texture2D(segni,(vec2(s,k)*passo+l+.5)/atl)*a;
+}`;
+  const iniziaGL = () => {
+    const shader = (tipo, testo) => { const sh = gl.createShader(tipo); gl.shaderSource(sh, testo); gl.compileShader(sh); return sh; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, shader(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr, shader(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    U = {};
+    ['griglia', 'segni', 'cella', 'passo', 'dim', 'atl', 'alto'].forEach((k) => { U[k] = gl.getUniformLocation(pr, k); });
+    gl.uniform1i(U.griglia, 0); gl.uniform1i(U.segni, 1);
+    const texture = (unita) => {
+      const t = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unita); gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    };
+    texAtlante = texture(1); texGriglia = texture(0);         // la griglia resta sull'unità 0, quella attiva
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.disable(gl.BLEND);                                    // ogni pixel è scritto a ogni quadro: niente da fondere
+    prog = pr;
+    return true;
+  };
+  const misuraGL = () => {
+    if (!prog) return;
+    gl.viewport(0, 0, tela.width, tela.height);
+    gl.bindTexture(gl.TEXTURE_2D, texGriglia);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, col, rig * 3, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, celle);
+    gl.uniform2f(U.cella, cw * dpr, ch * dpr); gl.uniform2f(U.dim, col, rig); gl.uniform1f(U.alto, tela.height);
+  };
+  if (gl && !iniziaGL()) {                                   // WebGL c'è ma non compila: si torna a una tela 2D nuova
+    const nuova = tela.cloneNode(false); tela.replaceWith(nuova); tela = nuova; gl = null; cx = tela.getContext('2d');
+  }
+  if (gl) {
+    tela.addEventListener('webglcontextlost', (e) => { e.preventDefault(); prog = null; });
+    tela.addEventListener('webglcontextrestored', () => { if (iniziaGL() && W) { costruisciAtlante(); misuraGL(); ultimoDisegno = -1e9; disegna(); } });
+  }
 
   // ---------- atlante: ogni segno in ogni colore, disegnato una volta
   const costruisciAtlante = () => {
@@ -91,6 +153,16 @@
         c.restore();
       }
     });
+    if (gl) {                                                // alla scheda grafica basta un colore per riga: l'opacità la moltiplica lei
+      if (!prog) return;
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texAtlante);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, base);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform2f(U.passo, aw, ah); gl.uniform2f(U.atl, base.width, base.height);
+      return;
+    }
     const a = atlante || document.createElement('canvas');
     a.width = base.width; a.height = ah * COLORI.length * LIVELLI;
     const d = a.getContext('2d');
@@ -173,20 +245,22 @@
   const misura = () => {
     W = tela.clientWidth; H = tela.clientHeight;
     if (!W || !H) return false;
-    // il costo è una chiamata di disegno per cella: sugli schermi grandi i caratteri crescono, così le celle restano
-    // al più MAX_CELLE, e la tela non supera i 9 milioni di pixel
+    // sugli schermi grandi i caratteri crescono, così le celle restano al più MAX_CELLE (il fuoco e le forme si
+    // calcolano cella per cella), e la tela non supera i 9 milioni di pixel
     dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e6 / (W * H))));
     fs = Math.max(W < 560 ? 9 : W < 1000 ? 10 : 11.5, Math.sqrt(W * H / (0.75 * MAX_CELLE)));
     col = Math.max(24, Math.floor(W / (fs * 0.75))); cw = W / col;
     rig = Math.max(24, Math.floor(H / fs)); ch = H / rig;
     tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr);
     n = col * rig;
-    G = new Uint8Array(n); K = new Uint8Array(n); A = new Uint8ClampedArray(n); calore = new Uint8Array(n);
+    celle = new Uint8Array(n * 3);
+    G = celle.subarray(0, n); K = celle.subarray(n, 2 * n); A = new Uint8ClampedArray(celle.buffer, 2 * n, n); calore = new Uint8Array(n);
     fuocoVivo = false; scintille.length = 0;
     colX = new Int32Array(col); rigaY = new Int32Array(rig);
     for (let q = 0; q < col; q++) colX[q] = Math.round(q * cw * dpr);
     for (let r = 0; r < rig; r++) rigaY[r] = Math.round(r * ch * dpr);
     costruisciAtlante();
+    if (gl) misuraGL();
     costruisciFile();
     costruisciRisata();
     return true;
@@ -776,6 +850,12 @@
   };
 
   const disegna = () => {
+    if (gl) {
+      if (!prog || gl.isContextLost()) return;
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, col, rig * 3, gl.LUMINANCE, gl.UNSIGNED_BYTE, celle);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return;
+    }
     cx.clearRect(0, 0, tela.width, tela.height);
     const passo = LIVELLI * ah;
     for (let r = 0, i = 0; r < rig; r++) {
@@ -819,13 +899,9 @@
   scena.classList.add('mcp--vivo');
   fine.inert = true;
   let modo = 'andata', ultimaRisata = -1, intatta = false;
-  // la tela si ridisegna al più 60 volte al secondo (anche sugli schermi a 120 Hz) e 30 quando nulla scorre:
-  // il fuoco va già a 30 e tutto scatta di cella in cella, la differenza non si vede
-  let ultimoDisegno = -1e9, ultimoS = -1, mossoT = 0;
-  const ridisegna = (s, adesso, veloce) => {
-    if (Math.abs(s - ultimoS) > 1e-4) { ultimoS = s; mossoT = adesso; }
-    const passo = veloce || adesso - mossoT < 250 ? 1000 / 60 : 1000 / 30;
-    if (adesso - ultimoDisegno < passo - 3) return false;
+  // la tela si ridisegna al più 60 volte al secondo, anche sugli schermi a 120 Hz
+  const ridisegna = (adesso) => {
+    if (adesso - ultimoDisegno < 1000 / 60 - 3) return false;
     ultimoDisegno = adesso; return true;
   };
   let cartellaAttiva = true, vista = false, id = 0, ultimo = 0, accFuoco = 0, tScuoti = 0, colpoT = 0, sparato = false, apriPrima = 0, alto = 0, finale = false;
@@ -901,7 +977,7 @@
     }
     if (rp.cta > 0.5 && Math.random() < dt * 5) scintilla(Math.random() * W, H + 4, (Math.random() - 0.5) * 16, -(20 + Math.random() * 40), 3 + Math.random() * 3);
     aggiornaScintille(dt);
-    if (ridisegna(s, adesso, false)) { componiRitorno(rp, t, tick, battito); disegna(); }
+    if (ridisegna(adesso)) { componiRitorno(rp, t, tick, battito); disegna(); }
     stile(aura, 'opacity', (Math.max(rp.fuoco * 0.75, rp.risata * 0.6, rp.occhi * 0.3) + 0.12 * rp.cta).toFixed(2));
     stile(taglioEl, 'opacity', '0');
     stile(varco, 'opacity', dolce(rp.cta).toFixed(2));
@@ -969,7 +1045,7 @@
       }
     }
     aggiornaScintille(dt);
-    if (ridisegna(s, adesso, tau > 0 && tau < 1.3)) { componi(p, t, tau, tick); disegna(); }
+    if (ridisegna(adesso)) { componi(p, t, tau, tick); disegna(); }
     // luce, linea, lampo, scossa
     stile(aura, 'opacity', Math.max(p.trema * 0.5, p.fuoco * 0.85, p.spada).toFixed(2));
     // la linea rossa si disegna dietro la punta della spada, poi la bocca la prende

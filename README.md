@@ -102,9 +102,10 @@ kept low underneath) that holds the command. Only the cut is timed: scrolling ba
 instead: the eyes stay, horns rise behind the title, a grin laughs with flying «HA», clawed fingers come out of the
 fire and slam the ground on every laugh, fire burns behind, two new lines decrypt and burn away, and the
 fire cools back into the folder (the rift closes first); scrolling down from there plays the forward scene again. Reduced motion
-keeps folder, text and command, still. Drawing is one `drawImage` per cell from a glyph atlas that already holds every colour at 12
-opacities, so cost grows with the number of cells: on large screens the characters grow so the grid stays under 12,000
-cells, and the canvas is redrawn at most 60 times a second (also on 120 Hz screens) and 30 when nothing is scrolling.
+keeps folder, text and command, still. Drawing is WebGL: the grid (glyph, colour and
+opacity of every cell) is uploaded as one small texture and a single draw call paints the whole canvas, sampling a
+glyph atlas; without WebGL it falls back to one `drawImage` per cell. On large screens the characters grow so the grid
+stays under 12,000 cells, and the canvas is redrawn at most 60 times a second, also on 120 Hz screens.
 
 **Tests.**
 
