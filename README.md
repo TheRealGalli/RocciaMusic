@@ -95,7 +95,8 @@ Phones get a smaller video without audio; reduced motion or data saver keep the 
 `python3 scripts/build_responsive_images.py` (Pillow). Videos: `python3 scripts/build_hero_media.py` (ffmpeg with libvpx).
 
 **MCP section (`css/mcp.css`, `js/mcp.js`).** The `#mcp` scene at the bottom: a 400svh scroll-driven, reversible ASCII
-scene on one canvas (folder, eyes, fire, sword, the cut), ending with the command and a Copy button. Reduced motion
+scene on one canvas (folder, eyes, fire, sword, the cut), ending with the command and a Copy button. Only the cut is
+timed: scrolling back up rewinds it (the halves close, the sword swings back upright, the fire returns). Reduced motion
 keeps folder, text and command, still.
 
 **Tests.**
