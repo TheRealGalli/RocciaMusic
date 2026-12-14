@@ -1,29 +1,115 @@
-# RocciaMusic.com (Static)
+<p align="center">
+  <img src=".github/header.svg" alt="Roccia Music: music is eternal. The label and the sound of Roccia Industries" width="100%">
+</p>
 
-Sito musicale statico per GitHub Pages, con hero loop trasparente su canvas e 13 brani ascoltabili su 24 giradischi con player audio personalizzato.
+<p align="center">
+  <a href="https://www.rocciamusic.com"><img src="https://img.shields.io/badge/RocciaMusic.com-2bb24c?style=for-the-badge&logo=applemusic&logoColor=white" alt="RocciaMusic.com"></a>
+  <a href="https://github.com/TheRealGalli"><img src="https://img.shields.io/badge/part%20of-Roccia%20Industries-2bb24c?style=for-the-badge&logo=github&logoColor=white" alt="Part of Roccia Industries"></a>
+  <a href="https://github.com/TheRealGalli/rocciamusic-mcp"><img src="https://img.shields.io/badge/Roccia%20Music%20MCP-free-111111?style=for-the-badge&logo=github&logoColor=white" alt="Roccia Music MCP: free"></a>
+</p>
 
-Il pulsante su ogni traccia apre direttamente il pannello nativo di condivisione di iPhone/Android, passando solo titolo e URL. Nei browser senza condivisione nativa copia il link, oppure permette di copiarlo manualmente se manca anche l’accesso agli appunti. Non ci sono menu intermedi né allegati da condividere.
+<h3 align="center">🎵 Kingdoms fall. Records spin forever.</h3>
 
-Ogni link in `brani/` contiene metadati Open Graph e una copertina JPEG in `assets/share/`, usata dalle app per generare automaticamente l’anteprima del link (la resa finale dipende dall’app). Il link apre il player esistente sulla traccia corretta; se il browser blocca l’autoplay, compare un invito ad ascoltare con un tap. `js/sharing.js` non modifica il codice del player in `js/main.js`.
+---
 
-Le copertine condivise riportano **SUPERPERSONA**, il titolo dell’album. Il nome pubblico del sito va scritto sempre **RocciaMusic.com**, anche nei metadati e nei lavori futuri; la regola è salvata in `AGENTS.md`. Le immagini Open Graph includono una versione basata sul contenuto per aggiornare i riferimenti quando cambia una copertina.
+Roccia means rock. The sword in the stone. Built to last, and nothing lasts longer than a song.
 
-Dopo aver aggiunto o aggiornato un brano in `index.html`, rigenerare le anteprime con `python3 scripts/build_sharing.py` (Pillow necessario). Per una nuova versione audio con lo stesso nome, aggiornare anche il parametro `?v=` del suo URL per evitare la vecchia copia nella cache. Pubblicare insieme HTML, MP3 e anteprime rigenerate.
+**Roccia Music is the label and the sound of Roccia Industries**, and this repo is its home on the web:
+**[RocciaMusic.com](https://www.rocciamusic.com)**. No feed, no algorithm. A wall of turntables, a needle, and the album.
 
-Verifica nel browser: `node scripts/test_sharing.mjs` (Node 22+ e Google Chrome; impostare `CHROME_BIN` se necessario). Il test usa un profilo temporaneo e un server locale con supporto alle richieste Range, per verificare anche lo spostamento nel brano. I test della condivisione controllano i dati passati al menu nativo; la visualizzazione finale va provata su WhatsApp/Instagram reali, che gestiscono autonomamente anteprime dei link.
+> *La musica è eterna.*
 
-Il player in `js/main.js` usa un unico `<audio id="music-audio">` per tutti i 13 brani: cambia la sorgente nello stesso elemento avviato dal tap, anche al termine del brano e con i comandi dello schermo bloccato. Le sorgenti nelle schede sono dichiarazioni in `<template>`, senza decodificatori o download attivi. La posizione di ogni brano è conservata quando si cambia scheda; pausa e ripresa mantengono selezione e copertina. Le durate iniziali sono in `data-duration` (secondi) e vengono aggiornate con i metadati del file selezionato: aggiornare anche questi valori quando si sostituisce un MP3.
+### 💿 SUPERPERSONA, on 24 turntables
 
-MediaSession pubblica la copertina JPEG 512×512 effettiva in `giradischi/artwork/` e registra una volta sola play, pausa, stop, seek, avanti e indietro. Quando disponibile, Audio Session API usa il tipo `playback`. Le API opzionali non impediscono la riproduzione se assenti o rifiutate. Se l’avvio fallisce compare un invito a riprovare; la pagina non finge che il brano stia suonando.
+The site is the album **SUPERPERSONA**: 24 turntables in album order, each one with its own pixel-art cover,
+from **Models - Il Cazzo (intro)** to **SUPERPERSONA - Il Sigillo (outro)**. 23 are already spinning; the last one
+is still sealed, titles scrambling until it drops.
 
-Il player si ripara da solo se la rete si interrompe durante l’ascolto, anche a schermo bloccato: dopo un errore di rete ricarica lo stesso brano dalla posizione raggiunta, e un controllo ogni 3 secondi rileva un download congelato (15 secondi senza avanzare con il buffer vuoto) e lo riavvia. I tentativi sono al massimo 4 per interruzione (il primo immediato, poi con attesa crescente) e ripartono quando il telefono torna online (solo se la riproduzione è davvero bloccata). Se la rete non torna, il player si ferma in modo visibile con l’invito a riprovare, senza restare muto in stato “in riproduzione”; un tocco su Play riprende dal punto raggiunto. Una pausa decisa dall’utente, dalle cuffie o dal sistema (chiamata, cuffie scollegate o passate a un altro dispositivo) resta una pausa. A 30 secondi dalla fine viene scaricato in anticipo solo l’inizio del brano successivo, per un cambio traccia rapido in standby. Verifica: `node scripts/test_recovery.mjs` (Playwright e WebKit, come sotto) interrompe, congela o rende irraggiungibile il download a metà brano e controlla ripresa, limiti dei tentativi, pausa dell’utente e passaggio al brano successivo.
+- **Tap and listen.** One player for the whole album, track after track, even with the phone locked, with cover art
+  and controls on the lock screen.
+- **It doesn't quit.** The network drops mid-song? The player picks it up from where it was.
+- **Share any track.** One tap opens your phone's share sheet with a link that lands right on that turntable,
+  with its own cover preview.
+- **Download the MP3.** Every track has its own download link.
+- **Original beats are marked.** Every song is unreleased; the "Beat inedito" tag tells you the beat is ours too.
 
-L’animazione decorativa è separata in `js/hero.js`: un solo ciclo, sincronizzato ai fotogrammi video e sospeso fuori schermo. Il canvas si ridimensiona soltanto quando cambia davvero il suo spazio, mentre l’altezza iniziale usa `svh` per stabilizzare lo scroll mobile. I telefoni caricano un video più piccolo e senza traccia audio; con movimento ridotto o risparmio dati resta il poster. Su telefono, prima di avviare la musica il video viene fermato e sostituito dal poster per il resto della visita: non viene più riavviato durante pausa, cambio brano o ritorno da standby. Il cambio di visibilità non ferma né ricarica la musica. Per aggiornare le immagini: `python3 scripts/build_responsive_images.py` (Pillow). Per rigenerare i video: `python3 scripts/build_hero_media.py` (ffmpeg con libvpx).
+### ⚔️ Roccia Music MCP: make your own, for free
 
-Misure ripetibili: `node scripts/test_performance.mjs after`; `node scripts/test_performance.mjs fallback --raf-fallback` controlla anche browser senza notifiche dei fotogrammi video. I rapporti sono scritti nella cartella temporanea e verificano l’assenza di cicli fuori schermo e di riallocazioni del canvas per ridimensionamenti identici. Sono misure di laboratorio; crash per esaurimento memoria e standby vanno verificati anche su iPhone reali.
+Music is eternal only if everyone gets to make it. So we gave the method away.
 
-`node scripts/test_sharing.mjs` verifica anche permessi di riproduzione per elemento, fine reale del brano, comandi MediaSession, copertina raggiungibile e secondo piano simulato. Per WebKit: installare Playwright e il relativo browser (`npm install --no-save playwright`, `npx playwright install webkit`), poi eseguire `node scripts/test_webkit.mjs`; `PLAYWRIGHT_MODULE` permette di usare un’installazione esistente. Il profilo iPhone e gli eventi simulati non riproducono la sospensione del processo da parte di iOS. La verifica finale richiede Safari su iPhone: avviare un brano, bloccare subito lo schermo, controllare audio e copertina, usare pausa/ripresa/seek, attendere il brano successivo e ripetere passando a un’altra app.
+**[Roccia Music MCP](https://github.com/TheRealGalli/rocciamusic-mcp)** is a free, open-source MCP server: give your AI
+the link and it produces real, mixed and mastered music through code. Beats, full songs, film and game scores, sound
+design. Thousands of free sounds, real instruments, genre guides, and an engine that renders, measures and fixes.
 
-SUPERPERSONA è il titolo dell’album, centrato sotto NuovoRap e sopra i giradischi; Models - Il Cazzo (intro) è la prima traccia e SUPERPERSONA - Il Sigillo (outro) chiude l’album. Il suo giradischi riprende la pixel art, il metallo scuro e le proporzioni dei file originali, con due corna, un sottile bordo rosa, il centro rosa del vinile e i segmenti blu del cursore del volume. Tutti i giradischi sono allineati rispetto al corpo centrale dello strumento, indipendentemente dalle decorazioni esterne. Sorgente PNG, riferimenti e prompt sono documentati in `docs/models-artwork.md`. Accanto a Condividi, ogni traccia ha un collegamento Scarica MP3 alla propria sorgente originale; il download non avvia né interrompe il player.
+> **https://github.com/TheRealGalli/rocciamusic-mcp: install this and make me a beat.**
 
-In fondo alla pagina, prima del footer, la sezione `#mcp` presenta il Roccia Music MCP (repo `rocciamusic-mcp`): una scena ferma di 400svh guidata dallo scorrimento e reversibile (`css/mcp.css`, `js/mcp.js`). Una cartella blu disegnata in caratteri ASCII compare dall'alto con il nome sotto e porta al GitHub con un clic; le frasi si decifrano, dietro la cartella si aprono due occhi rossi, la cartella trema, si crepa e diventa rossa, si apre ed esce il fuoco, sale una spada rossa e il colpo (l'unica parte a tempo) taglia la scena e lascia il comando da incollare in Claude Code con il tasto Copia. Una sola tela, disegnata solo con la sezione in vista, con i caratteri presi da un atlante pre-disegnato; con movimento ridotto restano cartella, frasi e comando, fermi.
+That's the whole manual. It lives at the bottom of RocciaMusic.com too: scroll to the end, watch the folder crack
+open, grab the command.
+
+### 🏰 The Roccia family
+
+[🎵 RocciaMusic](https://github.com/TheRealGalli/RocciaMusic) ·
+[🎮 RocciaGames](https://github.com/TheRealGalli/RocciaGames) ·
+[🃏 RocciaCards](https://github.com/TheRealGalli/RocciaCards) ·
+[💎 RocciaKarats](https://github.com/TheRealGalli/RocciaKarats) ·
+[🧪 RocciaElixir](https://github.com/TheRealGalli/RocciaElixir) ·
+[⚙️ RocciaTech](https://github.com/TheRealGalli/RocciaTech) ·
+[🤖 Roccia Music MCP](https://github.com/TheRealGalli/rocciamusic-mcp)
+
+Follow the sound on [Instagram](https://www.instagram.com/therealgallo.recs/).
+
+<details>
+<summary><b>For developers</b></summary>
+
+<br>
+
+A static site served by **GitHub Pages** on `www.rocciamusic.com` (see `CNAME`). No build step: `index.html`, `css/`,
+`js/`, `assets/`, `giradischi/` (turntable art and lock-screen artwork), `mp3 track/`, `brani/` (share pages).
+
+**Naming.** The album title is always **SUPERPERSONA** (all caps); the site is always called **RocciaMusic.com**,
+`.com` included, in public text, images and metadata. Rules are in `AGENTS.md`.
+
+**Player (`js/main.js`).** A single `<audio id="music-audio">` plays every track: the source changes on the same element
+started by the tap, also at track end and from lock-screen controls. Sources are declared in `<template>` tags, so no
+MP3 byte is downloaded before a track is chosen. Each track keeps its position when you switch. Initial durations
+live in `data-duration` (seconds): update them when replacing an MP3. MediaSession publishes the real 512×512 JPEG
+cover from `giradischi/artwork/` and registers play, pause, stop, seek, next and previous; the Audio Session API uses
+`playback` when available. Optional APIs never block playback; if start fails, a retry prompt appears.
+
+**Self-healing.** After a network error the player reloads the same track from where it was; a 3-second watchdog
+restarts a frozen download (15 s without progress and an empty buffer). Up to 4 attempts per outage (first immediate,
+then backing off), resumed when the phone comes back online. A pause by the user, headphones or the system stays a
+pause. 30 s before the end, only the start of the next track is prefetched.
+
+**Unreleased tracks (`js/unreleased.js`).** Items with `data-unreleased` get a disabled player and scrambling titles,
+updated only on visible turntables and paused while scrolling on phones or when the page is hidden. Reduced motion
+shows question marks. Details in `docs/superpersona-unreleased.md`.
+
+**Sharing (`js/sharing.js`).** The share button opens the native share sheet with title and URL only (fallback: copy
+the link). Each page in `brani/` carries Open Graph metadata and a JPEG cover from `assets/share/`. After adding or
+updating a track in `index.html`, run `python3 scripts/build_sharing.py` (needs Pillow). For a new audio version with
+the same name, bump its `?v=` parameter to beat the cache. Ship HTML, MP3 and regenerated previews together.
+
+**Hero (`js/hero.js`).** A transparent video loop drawn on canvas, synced to video frames and paused off-screen.
+Phones get a smaller video without audio; reduced motion or data saver keep the poster. Images:
+`python3 scripts/build_responsive_images.py` (Pillow). Videos: `python3 scripts/build_hero_media.py` (ffmpeg with libvpx).
+
+**MCP section (`css/mcp.css`, `js/mcp.js`).** The `#mcp` scene at the bottom: a 400svh scroll-driven, reversible ASCII
+scene on one canvas (folder, eyes, fire, sword, the cut), ending with the command and a Copy button. Reduced motion
+keeps folder, text and command, still.
+
+**Tests.**
+
+| Script | Checks |
+|---|---|
+| `node scripts/test_sharing.mjs` | sharing, playback permissions, real track end, MediaSession, unreleased cards, layout (Node 22+, Chrome; `CHROME_BIN`) |
+| `node scripts/test_recovery.mjs` | network drops, frozen downloads, retry limits, user pause, next track (Playwright + WebKit) |
+| `node scripts/test_webkit.mjs` | real playback in WebKit with an iPhone profile (`npm install --no-save playwright`, `npx playwright install webkit`) |
+| `node scripts/test_performance.mjs after` | off-screen loops, canvas reallocations, zero MP3 bytes before selection (`fallback --raf-fallback` too) |
+
+Lab tests can't reproduce iOS suspending the process: the final check is Safari on a real iPhone (play, lock, pause,
+resume, seek, wait for the next track, switch app). Turntable artwork notes are in `docs/models-artwork.md`.
+
+</details>
+
+<p align="center"><sub>🎵 Roccia Music · part of Roccia Industries · la musica è eterna 🎵</sub></p>
