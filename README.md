@@ -106,6 +106,10 @@ keeps folder, text and command, still. Drawing is WebGL: the grid (glyph, colour
 opacity of every cell) is uploaded as one small texture and a single draw call paints the whole canvas, sampling a
 glyph atlas; without WebGL it falls back to one `drawImage` per cell. On large screens the characters grow so the grid
 stays under 12,000 cells, and the canvas is redrawn at most 60 times a second, also on 120 Hz screens.
+On phones the scene keeps its height while the browser bars come and go (in Instagram's browser the page changes
+height at every scroll), so it is rebuilt only when the phone turns; its work canvases are reused, and if the phone
+takes the graphics context away and does not give it back, the scene moves to a fresh canvas (2D after repeated
+losses) instead of freezing. Reloading the page starts again from the top.
 
 **Tests.**
 

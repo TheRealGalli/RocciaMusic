@@ -1,6 +1,7 @@
 /* RocciaMusic.com · la cartella dell'MCP (js/mcp.js).
    Senza JavaScript o con movimento ridotto è un blocco normale: frasi, file, comando.
-   Con .mcp--vivo diventa una scena ferma di 400svh guidata dallo scorrimento. */
+   Con .mcp--vivo diventa una scena ferma alta quattro schermi, guidata dallo scorrimento. --mcp-h è l'altezza dello
+   schermo, data dallo script: sui telefoni non cambia quando le barre del browser vanno e vengono. */
 @font-face{font-family:'RocciaMono';src:url(../fonts/mono.woff2) format('woff2');font-weight:100 900;font-display:swap}
 
 .mcp{position:relative;background:#000;color:#F5F1EC}
@@ -37,10 +38,10 @@
 .mcp-repo:hover,.mcp-repo:focus-visible{color:#fff}
 
 /* ---------- scena viva */
-.mcp--vivo{height:400vh;height:400svh}
-.mcp--vivo .mcp-palco{position:sticky;top:0;display:block;height:100vh;height:100svh;padding:0}
+.mcp--vivo{height:400vh;height:400svh;height:calc(var(--mcp-h,100svh)*4)}
+.mcp--vivo .mcp-palco{position:sticky;top:0;display:block;height:100vh;height:100svh;height:var(--mcp-h,100svh);padding:0}
 .mcp--vivo .mcp-tela{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
-.mcp--vivo .mcp-testi{position:absolute;left:0;right:0;top:calc(52px + 3.5svh)}
+.mcp--vivo .mcp-testi{position:absolute;left:0;right:0;top:calc(52px + 3.5svh);top:calc(52px + var(--mcp-h,100svh)*.035)}
 .mcp--vivo .mcp-taglio{display:block;position:absolute;left:50%;top:52%;z-index:3;width:170vmax;height:3px;background:linear-gradient(90deg,transparent,#fff 16%,#fff 84%,transparent);box-shadow:0 0 10px #ff1e1e,0 0 30px #ff1e1e,0 0 80px rgba(255,30,30,.75);opacity:0;transform:translate(-50%,-50%) scaleX(0);pointer-events:none;will-change:transform,opacity}
 .mcp--vivo .mcp-varco{display:block;position:absolute;left:50%;z-index:2;border-radius:50%;background:radial-gradient(closest-side,rgba(61,123,255,.3),rgba(162,107,255,.14) 55%,transparent);opacity:0;pointer-events:none;will-change:opacity}
 .mcp--vivo .mcp-lampo{display:block;position:absolute;inset:0;z-index:4;background:radial-gradient(circle at 50% 52%,#fff,rgba(255,60,40,.85) 38%,rgba(110,0,0,.55));opacity:0;pointer-events:none;will-change:opacity}

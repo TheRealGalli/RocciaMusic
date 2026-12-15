@@ -17,8 +17,7 @@
   if (!scena) return;
   const palco = scena.querySelector('.mcp-palco');
   let tela = scena.querySelector('.mcp-tela');
-  let gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-  let cx = gl ? null : tela.getContext('2d');
+  let gl = null, cx = null;
   const aura = scena.querySelector('.mcp-aura');
   const varco = scena.querySelector('.mcp-varco');
   const taglioEl = scena.querySelector('.mcp-taglio');
@@ -126,18 +125,44 @@ void main(){
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, col, rig * 3, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, celle);
     gl.uniform2f(U.cella, cw * dpr, ch * dpr); gl.uniform2f(U.dim, col, rig); gl.uniform1f(U.alto, tela.height);
   };
-  if (gl && !iniziaGL()) {                                   // WebGL c'è ma non compila: si torna a una tela 2D nuova
-    const nuova = tela.cloneNode(false); tela.replaceWith(nuova); tela = nuova; gl = null; cx = tela.getContext('2d');
-  }
-  if (gl) {
-    tela.addEventListener('webglcontextlost', (e) => { e.preventDefault(); prog = null; });
-    tela.addEventListener('webglcontextrestored', () => { if (iniziaGL() && W) { costruisciAtlante(); misuraGL(); ultimoDisegno = -1e9; disegna(); } });
-  }
+  // una tela che ha già un contesto non ne dà un altro: per cambiare strada serve una tela nuova, uguale
+  const cambiaTela = () => { const nuova = tela.cloneNode(false); tela.replaceWith(nuova); tela = nuova; };
+  const prendiContesto = (webgl) => {                        // WebGL se c'è e compila, altrimenti 2D
+    gl = webgl ? tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }) : null;
+    if (gl && iniziaGL()) { ascoltaGL(tela); return; }
+    if (gl) cambiaTela();
+    gl = null; prog = null; cx = tela.getContext('2d');
+  };
+  // il telefono può togliere la scheda grafica alla pagina (memoria, app in pausa). Se non la ridà in fretta, la scena
+  // passa a una tela nuova invece di restare ferma sull'ultimo quadro; dopo due perdite, alla tela 2D
+  let perdite = 0, attesa = 0;
+  const rinasci = () => {
+    if (document.hidden) { attesa = setTimeout(rinasci, 1000); return; }
+    cambiaTela(); prendiContesto(perdite < 3);
+    if (W) { misura(true); ultimoDisegno = -1e9; }
+  };
+  const ascoltaGL = (questa) => {
+    questa.addEventListener('webglcontextlost', (e) => {
+      if (questa !== tela) return;
+      e.preventDefault(); prog = null; perdite++;
+      clearTimeout(attesa); attesa = setTimeout(rinasci, 1500);
+    });
+    questa.addEventListener('webglcontextrestored', () => {
+      if (questa !== tela) return;
+      clearTimeout(attesa);
+      if (!iniziaGL()) { rinasci(); return; }
+      if (W) { costruisciAtlante(); misuraGL(); ultimoDisegno = -1e9; disegna(); }
+    });
+  };
+  prendiContesto(true);
 
   // ---------- atlante: ogni segno in ogni colore, disegnato una volta
+  // le tele di lavoro sono sempre le stesse: su iPhone la memoria di una tela buttata torna tardi, e rifarle a ogni
+  // misura la esaurisce
+  const lavagnaAtlante = document.createElement('canvas');
   const costruisciAtlante = () => {
     aw = Math.ceil(cw * dpr); ah = Math.ceil(ch * dpr);
-    const base = document.createElement('canvas');
+    const base = lavagnaAtlante;
     base.width = aw * SEGNI.length; base.height = ah * COLORI.length;
     const c = base.getContext('2d');
     c.font = `500 ${(fs * dpr).toFixed(2)}px RocciaMono, "JetBrains Mono", ui-monospace, Menlo, monospace`;
@@ -242,12 +267,14 @@ void main(){
     if (cartella) Object.assign(cartella.style, { display: 'block', left: `${tela.offsetLeft + fx0 * cw}px`, top: `${tela.offsetTop + (fy0 - 1) * ch}px`, width: `${FW * cw}px`, height: `${(FH + 3.5) * ch}px` });
   };
 
-  const misura = () => {
-    W = tela.clientWidth; H = tela.clientHeight;
-    if (!W || !H) return false;
+  const misura = (forza = false) => {
+    const w = tela.clientWidth, h = tela.clientHeight;
+    if (!w || !h) return false;
     // sugli schermi grandi i caratteri crescono, così le celle restano al più MAX_CELLE (il fuoco e le forme si
     // calcolano cella per cella), e la tela non supera i 9 milioni di pixel
-    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e6 / (W * H))));
+    const d = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h))));
+    if (!forza && w === W && h === H && d === dpr) return true;   // niente è cambiato: griglia e fuoco restano come sono
+    W = w; H = h; dpr = d;
     fs = Math.max(W < 560 ? 9 : W < 1000 ? 10 : 11.5, Math.sqrt(W * H / (0.75 * MAX_CELLE)));
     col = Math.max(24, Math.floor(W / (fs * 0.75))); cw = W / col;
     rig = Math.max(24, Math.floor(H / fs)); ch = H / rig;
@@ -612,8 +639,10 @@ void main(){
   });
 
   // parole grandi in caratteri («HA», «ARGH»): disegnate una volta in Anton, allargate, poi lette cella per cella
+  const lavagnaParole = document.createElement('canvas'), penna = lavagnaParole.getContext('2d', { willReadFrequently: true });
   const parola = (testo, righe, massimo, largo = 1.35) => {
-    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    const c = lavagnaParole, x = penna;
+    x.setTransform(1, 0, 0, 1, 0, 0);
     const famiglia = 'Anton, Impact, "Arial Narrow", sans-serif', lettere = [...testo];
     x.font = `400 100px ${famiglia}`;
     const su = x.measureText(testo).actualBoundingBoxAscent || 72;    // la scritta riempie le righe, qualunque font arrivi
@@ -889,19 +918,34 @@ void main(){
   // ---------- versione ferma: movimento ridotto, il file e basta
   if (fermo) {
     frasi.forEach((f) => f.celle.forEach((c) => { c.className = 'mcp-c'; }));
-    const statico = () => { if (!misura()) return; componi(fasi(1.6), 0.3, -1, 0); disegna(); };
+    const statico = (forza) => { if (!misura(forza === true)) return; componi(fasi(1.6), 0.3, -1, 0); disegna(); };
     new ResizeObserver(statico).observe(tela);
-    document.fonts?.load('500 12px RocciaMono').then(statico, () => {});
+    document.fonts?.load('500 12px RocciaMono').then(() => statico(true), () => {});
     return;
   }
 
   // ---------- versione viva
+  // la scena è alta quanto lo schermo, ma sui telefoni l'altezza resta ferma quando le barre del browser vanno e
+  // vengono: nel browser di Instagram la pagina cambia altezza a ogni su e giù, e la scena si rifarebbe ogni volta.
+  // Cambia solo se il telefono gira o lo spazio cambia davvero.
+  const tocco = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  let bloccoW = 0, bloccoH = 0;
+  const blocca = () => {
+    const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+    if (!w || !h) return;
+    if (tocco && w === bloccoW && Math.abs(h - bloccoH) < bloccoH * 0.25) return;
+    bloccoW = w; bloccoH = h; scena.style.setProperty('--mcp-h', `${h}px`);
+  };
+  blocca();
+  addEventListener('resize', blocca, { passive: true });
   scena.classList.add('mcp--vivo');
   fine.inert = true;
   let modo = 'andata', ultimaRisata = -1, intatta = false;
   // la tela si ridisegna al più 60 volte al secondo, anche sugli schermi a 120 Hz
+  // (se l'orologio torna indietro si disegna lo stesso: la scena non resta mai ferma ad aspettare)
   const ridisegna = (adesso) => {
-    if (adesso - ultimoDisegno < 1000 / 60 - 3) return false;
+    const passato = adesso - ultimoDisegno;
+    if (passato >= 0 && passato < 1000 / 60 - 3) return false;
     ultimoDisegno = adesso; return true;
   };
   let cartellaAttiva = true, vista = false, id = 0, ultimo = 0, accFuoco = 0, tScuoti = 0, colpoT = 0, sparato = false, apriPrima = 0, alto = 0, finale = false;
@@ -989,7 +1033,7 @@ void main(){
   };
 
   const quadro = (adesso) => {
-    const t = adesso / 1000, dt = Math.min(0.05, ultimo ? (adesso - ultimo) / 1000 : 0.016);
+    const t = adesso / 1000, dt = ultimo ? clamp((adesso - ultimo) / 1000, 0, 0.05) : 0.016;
     ultimo = adesso;
     const s = 1 - scena.getBoundingClientRect().top / (alto || innerHeight);
     if (modo === 'andata' && finale && s < T.colpo - 0.04) entraRitorno();   // visto il finale, risalire è un'altra scena
@@ -1067,11 +1111,24 @@ void main(){
     attivaCartella(apribile);
     mostraFine(tau > 1.75);
   };
-  const giro = (adesso) => { id = requestAnimationFrame(giro); quadro(adesso); };
+  // un quadro andato storto non ferma la scena: si rimisura tutto (al più ogni due secondi) e si va avanti
+  let errori = 0, riparata = -1e9;
+  const giro = (adesso) => {
+    id = requestAnimationFrame(giro);
+    try { quadro(adesso); }
+    catch (err) {
+      if (!errori++) console.error(err);
+      if (adesso - riparata > 2000) { riparata = adesso; try { misura(true); ultimoDisegno = -1e9; } catch {} }
+    }
+  };
 
   ['pointerenter', 'focus'].forEach((e) => cartella.addEventListener(e, () => { sopra = cartellaAttiva; }));
   ['pointerleave', 'blur'].forEach((e) => cartella.addEventListener(e, () => { sopra = false; }));
-  const ridimensiona = () => { alto = palco.clientHeight; ultimoDisegno = -1e9; if (misura() && vista) quadro(performance.now()); };
+  const ridimensiona = () => {
+    alto = palco.clientHeight;
+    const prima = `${W}x${H}x${dpr}`;
+    if (misura() && vista && `${W}x${H}x${dpr}` !== prima) { ultimoDisegno = -1e9; quadro(ultimo || performance.now()); }   // lo stesso orologio dei quadri
+  };
   new ResizeObserver(ridimensiona).observe(palco);
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting && !vista) { vista = true; ultimo = 0; id = requestAnimationFrame(giro); }
