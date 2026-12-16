@@ -1,54 +1,21 @@
 /* RocciaMusic.com · la cartella dell'MCP (js/mcp.js).
-   Senza JavaScript o con movimento ridotto è un blocco normale: frasi, file, comando.
-   Con .mcp--vivo diventa una scena ferma alta quattro schermi, guidata dallo scorrimento. --mcp-h è l'altezza dello
-   schermo, data dallo script: sui telefoni non cambia quando le barre del browser vanno e vengono. */
+   Una cartella blu in caratteri che si forma e prende fuoco; è il link al GitHub dell'MCP. Nessun testo visibile.
+   Senza JavaScript o con movimento ridotto è un blocco normale, con la cartella ferma.
+   Con .mcp--vivo diventa una scena ferma alta due schermi, guidata dallo scorrimento: metà per formarsi, metà per
+   accendersi. --mcp-h è l'altezza dello schermo, data dallo script: sui telefoni non cambia quando le barre del
+   browser vanno e vengono. */
 @font-face{font-family:'RocciaMono';src:url(../fonts/mono.woff2) format('woff2');font-weight:100 900;font-display:swap}
 
-.mcp{position:relative;background:#000;color:#F5F1EC}
-.mcp-palco{position:relative;display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px 0 96px;overflow:hidden;isolation:isolate}
+.mcp{position:relative;background:#000}
+.mcp-palco{position:relative;display:flex;justify-content:center;padding:48px 0 64px;overflow:hidden;isolation:isolate}
 .mcp-tela{position:relative;z-index:1;display:block;width:min(560px,94vw);height:min(56vh,480px);pointer-events:none}
-.mcp-aura{position:absolute;left:50%;top:56%;z-index:0;width:min(130vmin,1200px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,30,30,.42),rgba(140,0,0,.18) 45%,transparent 72%);opacity:0;pointer-events:none;will-change:opacity}
-
-.mcp-testi{position:relative;z-index:2;width:100%;padding:0 20px;text-align:center;pointer-events:none}
-.mcp-titolo{margin:0;font:400 clamp(34px,7.2vw,92px)/.95 'Anton','Arial Narrow',Impact,sans-serif;letter-spacing:.01em;text-transform:uppercase;color:#fff;text-wrap:balance;text-shadow:0 0 30px rgba(0,0,0,.9)}
-.mcp-sotto{margin:16px auto 0;max-width:40ch;font:500 clamp(11px,1.45vw,15px)/1.55 'RocciaMono',ui-monospace,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:rgba(245,241,236,.8);text-wrap:balance}
-.mcp-parola{display:inline-block;white-space:nowrap}
-.mcp-c{position:relative;display:inline-block}
-.mcp-c.n{visibility:hidden}
-.mcp-c.x{color:transparent}
-.mcp-c.x::after{content:attr(data-r);position:absolute;left:50%;top:0;translate:-50% 0;color:#28A833}
-.mcp-c.b::after{color:#FF3B1E}
-
-.mcp-taglio,.mcp-lampo,.mcp-varco{display:none}
+/* la luce calda dietro il fuoco: lo script la mette nel mezzo della cartella e ne dà l'opacità */
+.mcp-aura{position:absolute;left:50%;top:50%;z-index:0;width:min(110vmin,1000px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,106,26,.3),rgba(217,66,15,.12) 45%,transparent 72%);opacity:0;pointer-events:none;will-change:opacity}
 .mcp-cartella{display:none;position:absolute;z-index:3;border-radius:12px;pointer-events:none;-webkit-tap-highlight-color:transparent}
 .mcp-cartella.attiva{pointer-events:auto;cursor:pointer}
 .mcp-cartella:focus-visible{outline:2px solid #62B8F2;outline-offset:6px}
 
-.mcp-fine{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 20px;text-align:center}
-.mcp-occhiello{margin:0;font:500 11px/1 'RocciaMono',ui-monospace,Menlo,monospace;letter-spacing:.32em;text-transform:uppercase;color:#FF3B1E}
-.mcp-comando{display:flex;align-items:stretch;max-width:min(700px,92vw);border:1px solid rgba(40,168,51,.6);background:rgba(0,0,0,.86);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 46px rgba(255,30,30,.2)}
-.mcp-comando code{flex:1;min-width:0;padding:15px 18px;font:500 clamp(11.5px,1.35vw,14px)/1.6 'RocciaMono',ui-monospace,Menlo,monospace;color:#E9FBEA;text-align:left;overflow-wrap:anywhere}
-.mcp-comando code span{color:#28A833}
-.mcp-copia{flex:none;min-width:96px;border:0;border-left:1px solid rgba(40,168,51,.6);background:#28A833;color:#0A0A0A;font:500 11px/1 'RocciaMono',ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;padding:0 18px;cursor:pointer;transition:background .2s}
-.mcp-copia:hover,.mcp-copia:focus-visible{background:#3BC447}
-.mcp-copia.ok{background:#fff}
-.mcp-numeri{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin:0;padding:0;list-style:none;font:500 11px/1.4 'RocciaMono',ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:rgba(245,241,236,.58)}
-.mcp-numeri b{font-weight:500;color:#fff}
-.mcp-repo{padding:10px 4px;font:500 11px/1 'RocciaMono',ui-monospace,Menlo,monospace;letter-spacing:.24em;text-transform:uppercase;color:#28A833;text-decoration:none;transition:color .2s}
-.mcp-repo:hover,.mcp-repo:focus-visible{color:#fff}
-
 /* ---------- scena viva */
-.mcp--vivo{height:400vh;height:400svh;height:calc(var(--mcp-h,100svh)*4)}
+.mcp--vivo{height:200vh;height:200svh;height:calc(var(--mcp-h,100svh)*2)}
 .mcp--vivo .mcp-palco{position:sticky;top:0;display:block;height:100vh;height:100svh;height:var(--mcp-h,100svh);padding:0}
-.mcp--vivo .mcp-tela{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
-.mcp--vivo .mcp-testi{position:absolute;left:0;right:0;top:calc(52px + 3.5svh);top:calc(52px + var(--mcp-h,100svh)*.035)}
-.mcp--vivo .mcp-taglio{display:block;position:absolute;left:50%;top:52%;z-index:3;width:170vmax;height:3px;background:linear-gradient(90deg,transparent,#fff 16%,#fff 84%,transparent);box-shadow:0 0 10px #ff1e1e,0 0 30px #ff1e1e,0 0 80px rgba(255,30,30,.75);opacity:0;transform:translate(-50%,-50%) scaleX(0);pointer-events:none;will-change:transform,opacity}
-.mcp--vivo .mcp-varco{display:block;position:absolute;left:50%;z-index:2;border-radius:50%;background:radial-gradient(closest-side,rgba(61,123,255,.3),rgba(162,107,255,.14) 55%,transparent);opacity:0;pointer-events:none;will-change:opacity}
-.mcp--vivo .mcp-lampo{display:block;position:absolute;inset:0;z-index:4;background:radial-gradient(circle at 50% 52%,#fff,rgba(255,60,40,.85) 38%,rgba(110,0,0,.55));opacity:0;pointer-events:none;will-change:opacity}
-.mcp--vivo .mcp-fine{position:absolute;left:0;right:0;top:56%;translate:0 -50%;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease,visibility 0s linear .5s}
-.mcp--vivo.mcp--finale .mcp-fine{opacity:1;visibility:visible;transform:none;transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1),visibility 0s}
-
-@media (max-width:640px){
-  .mcp-copia{min-width:78px;padding:0 12px}
-  .mcp-numeri{gap:6px 16px;font-size:10px}
-}
+.mcp--vivo .mcp-tela{position:absolute;inset:0;width:100%;height:100%}

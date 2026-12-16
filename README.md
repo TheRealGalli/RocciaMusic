@@ -43,8 +43,8 @@ design. Thousands of free sounds, real instruments, genre guides, and an engine 
 
 > **https://github.com/TheRealGalli/rocciamusic-mcp: install this and make me a beat.**
 
-That's the whole manual. It lives at the bottom of RocciaMusic.com too: scroll to the end, watch the folder crack
-open, grab the command.
+That's the whole manual. It lives at the bottom of RocciaMusic.com too: scroll to the end, watch the folder catch
+fire, click it.
 
 ### 🏰 The Roccia family
 
@@ -94,15 +94,12 @@ the same name, bump its `?v=` parameter to beat the cache. Ship HTML, MP3 and re
 Phones get a smaller video without audio; reduced motion or data saver keep the poster. Images:
 `python3 scripts/build_responsive_images.py` (Pillow). Videos: `python3 scripts/build_hero_media.py` (ffmpeg with libvpx).
 
-**MCP section (`css/mcp.css`, `js/mcp.js`).** The `#mcp` scene at the bottom: a 400svh scroll-driven, reversible ASCII
-scene on one canvas (folder, eyes, fire, sword, the cut), ending with the command and a Copy button. The sword
-materialises from its tip, spins up and flies along the cut just under the eyes; the cut opens into a fanged mouth
-that screams «ARGH», then widens into a jagged rift onto another dimension (electric blue and violet, with the fire
-kept low underneath) that holds the command. Only the cut is timed: scrolling back up mid-cut rewinds it. Once the end has been seen, scrolling up plays a different scene
-instead: the eyes stay, horns rise behind the title, a grin laughs with flying «HA», clawed fingers come out of the
-fire and slam the ground on every laugh, fire burns behind, two new lines decrypt and burn away, and the
-fire cools back into the folder (the rift closes first); scrolling down from there plays the forward scene again. Reduced motion
-keeps folder, text and command, still. Drawing is WebGL: the grid (glyph, colour and
+**MCP section (`css/mcp.css`, `js/mcp.js`).** The `#mcp` scene at the bottom: a 200svh scroll-driven, reversible ASCII
+scene on one canvas with no visible text. A blue Mac-style folder forms out of embers (a dotted outline, then a white
+front that writes it), then catches fire: tongues of flame rise from its bottom edge around and behind it, with sparks
+and a little smoke, while the folder stays whole and blue with its edges glowing. The fire keeps moving when the
+scroll stops and flares under the pointer or on focus; scrolling back up puts it out and the folder falls back into
+embers. The folder is the link to the GitHub repository. Reduced motion shows the folder, still. Drawing is WebGL: the grid (glyph, colour and
 opacity of every cell) is uploaded as one small texture and a single draw call paints the whole canvas, sampling a
 glyph atlas; without WebGL it falls back to one `drawImage` per cell. On large screens the characters grow so the grid
 stays under 12,000 cells, and the canvas is redrawn at most 60 times a second, also on 120 Hz screens.
