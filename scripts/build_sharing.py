@@ -138,7 +138,6 @@ def page(track):
         description = escape(f"Ascolta il beat {track['title']} su {SITE_NAME}. Apri il brano e premi play.", quote=True)
     else:
         description = escape(f"Ascolta {track['title']} su {SITE_NAME}. Apri il brano e premi play.", quote=True)
-    button = 'background: #28a833; color: #000;' if track['beat'] else 'background: #c90020; color: #fff;'
     url = f'{SITE}/brani/{track_id}/'
     image_version = sha256((OUTPUT / f'{track_id}.jpg').read_bytes()).hexdigest()[:12]
     image_path = f'assets/share/{track_id}.jpg?v={image_version}'
@@ -147,13 +146,16 @@ def page(track):
     directory = ROOT / 'brani' / track_id
     directory.mkdir(parents=True, exist_ok=True)
     # Real metadata in static HTML is essential: chat crawlers do not run main.js.
-    # JS replacement keeps a single player on the home page, and a link remains if JS is off.
+    # Visitors never see this page: the redirect runs first, the page is empty and dark, and the
+    # tab keeps the site's usual title. The track title lives only in the preview metadata.
+    # A plain link remains if JS is off.
     (directory / 'index.html').write_text(f'''<!doctype html>
 <html lang="it" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="utf-8" />
+    <script>window.location.replace('{destination}');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} | {SITE_NAME}</title>
+    <title>{SITE_NAME}</title>
     <meta name="description" content="{description}" />
     <link rel="canonical" href="{url}" />
     <meta property="og:site_name" content="{SITE_NAME}" />
@@ -175,20 +177,12 @@ def page(track):
     <meta name="theme-color" content="#09090c" />
     <style>
       :root {{ color-scheme: dark; }}
-      body {{ margin: 0; min-height: 100svh; display: grid; place-items: center; background: #09090c; color: #fff; font: 16px/1.5 system-ui, sans-serif; }}
-      main {{ width: min(440px, 88%); text-align: center; padding: 24px 0; }}
-      img {{ display: block; width: 100%; height: auto; border-radius: 16px; }}
-      h1 {{ font-size: 1.3rem; }}
-      a {{ display: block; padding: 14px; {button} border-radius: 28px; text-decoration: none; }}
+      html, body {{ margin: 0; min-height: 100%; background: #09090c; }}
+      a {{ display: block; padding: 24px; color: #fff; font: 16px/1.5 system-ui, sans-serif; text-align: center; }}
     </style>
   </head>
   <body>
-    <main>
-      <img src="../../{image_path}" alt="Copertina di {title}" width="1080" height="1080" />
-      <h1>{title}</h1>
-      <a href="{destination}">Ascolta su {SITE_NAME}</a>
-    </main>
-    <script>window.location.replace('{destination}');</script>
+    <noscript><a href="{destination}">{SITE_NAME}</a></noscript>
   </body>
 </html>
 ''')

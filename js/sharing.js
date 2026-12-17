@@ -83,14 +83,18 @@
   });
 
   // Only a valid incoming track link requests playback. Ordinary visits are unchanged.
-  const incoming = new URL(window.location.href).searchParams.get('track');
+  const address = new URL(window.location.href);
+  const incoming = address.searchParams.get('track');
   const target = items.find((item) => item.dataset.trackId === incoming);
   if (!target) return;
   const audio = document.getElementById('music-audio');
   const play = target.querySelector('.track-play-btn');
   if (!audio || !play) return;
+  // The link only says which track to start: the address goes back to the usual one.
+  address.searchParams.delete('track');
+  try { history.replaceState(history.state, '', address.pathname + address.search + address.hash); } catch (_) {}
   target.classList.add('is-shared-track', 'awaiting-touch');
-  // Phones block sound until the visitor touches the page, so there is no button to press:
+  // Phones block sound until the visitor touches the page, so there is no button and no notice:
   // the track starts on its own when the browser allows it, otherwise on the first touch anywhere.
   const hideBlockedNotice = () => target.querySelectorAll('.track-playback-error').forEach((n) => n.remove());
   const GESTURES = ['touchend', 'click', 'keydown'];
@@ -99,10 +103,13 @@
     GESTURES.forEach((type) => document.removeEventListener(type, onGesture, true));
   };
   function onGesture(event) {
-    disarm();
-    if (!audio.paused) return;
-    // A tap on any track's own controls does what it says; any other touch starts the shared track.
-    if (event.target.closest && event.target.closest('.track-play-btn, .track-share-btn, .track-download-btn, .track-progress, .giradischi-vinyl-wrap, a, button, input')) return;
+    // Only a real touch counts: the page's own play.click() below is not the visitor choosing.
+    if (!event.isTrusted) return;
+    // Already starting: a tap sends touchend and then click, and only the first one plays.
+    if (!audio.paused) { disarm(); return; }
+    // A tap on any track's own controls does what it says, and the link stops waiting.
+    if (event.target.closest && event.target.closest('.track-play-btn, .track-share-btn, .track-download-btn, .track-progress, .giradischi-vinyl-wrap, a, button, input')) { disarm(); return; }
+    // A swipe may not unlock sound: the browser refuses, nothing is shown, and the next touch tries again.
     play.click();
   }
   GESTURES.forEach((type) => document.addEventListener(type, onGesture, true));

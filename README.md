@@ -86,7 +86,10 @@ updated only on visible turntables and paused while scrolling on phones or when 
 shows question marks. Details in `docs/superpersona-unreleased.md`.
 
 **Sharing (`js/sharing.js`).** The share button opens the native share sheet with title and URL only (fallback: copy
-the link). Each page in `brani/` carries Open Graph metadata and a JPEG cover from `assets/share/`. After adding or
+the link). Each page in `brani/` carries Open Graph metadata and a JPEG cover from `assets/share/`. Visitors never see
+it: it is empty and dark, keeps the site's usual title and hands over at once to `?track=<id>`. The home page then
+removes `?track` from the address and starts the track. A phone that blocks sound starts it at the first real touch,
+with no button and no message. After adding or
 updating a track in `index.html`, run `python3 scripts/build_sharing.py` (needs Pillow). For a new audio version with
 the same name, bump its `?v=` parameter to beat the cache. Ship HTML, MP3 and regenerated previews together.
 
