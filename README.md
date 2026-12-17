@@ -107,6 +107,9 @@ On phones the scene keeps its height while the browser bars come and go (in Inst
 height at every scroll), so it is rebuilt only when the phone turns; its work canvases are reused, and if the phone
 takes the graphics context away and does not give it back, the scene moves to a fresh canvas (2D after repeated
 losses) instead of freezing. Reloading the page starts again from the top.
+The graphics context is taken only when the scene first has a frame to draw, and given back as soon as the page is
+hidden (screen locked, tab switched, page left); while hidden the scene never asks for it back or rebuilds. On iPhone,
+Safari plays audio in the same process as the graphics, and a live WebGL canvas at lock time could stop the music.
 
 **Tests.**
 
