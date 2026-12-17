@@ -8,14 +8,17 @@
    Stesso linguaggio ASCII di RocciaKarats.com e RocciaTech.com: rampa, celle, fronte bianco, sfarfallio.
    Una sola tela, disegnata solo con la sezione in vista e con la scheda grafica (WebGL): tutta la griglia di caratteri
    è una texture e un quadro è una sola chiamata, qualunque sia il numero di celle. Senza WebGL, un drawImage per cella
-   da un atlante disegnato una volta. */
+   da un atlante disegnato una volta.
+   La scheda grafica si prende solo al primo quadro da disegnare e si restituisce appena lo schermo si spegne o si
+   lascia la pagina: su iPhone l'audio di Safari vive nello stesso processo della grafica, e una tela WebGL viva (o
+   ricostruita) a telefono bloccato può fermare la musica. A schermo spento la scena non si ricostruisce mai. */
 (function () {
   'use strict';
   const scena = document.getElementById('mcp');
   if (!scena) return;
   const palco = scena.querySelector('.mcp-palco');
   let tela = scena.querySelector('.mcp-tela');
-  let gl = null, cx = null;
+  let gl = null, cx = null;                                  // nessun contesto finché la scena non disegna
   const aura = scena.querySelector('.mcp-aura');
   const cartella = scena.querySelector('.mcp-cartella');
   const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -120,27 +123,47 @@ void main(){
     gl = null; prog = null; cx = tela.getContext('2d');
   };
   // il telefono può togliere la scheda grafica alla pagina (memoria, app in pausa). Se non la ridà in fretta, la scena
-  // passa a una tela nuova invece di restare ferma sull'ultimo quadro; dopo due perdite, alla tela 2D
+  // passa a una tela nuova invece di restare ferma sull'ultimo quadro; dopo due perdite, alla tela 2D.
+  // A schermo spento invece non si chiede né si ricostruisce niente: la tela si libera e si riapre al ritorno
   let perdite = 0, attesa = 0;
+  // restituisce la scheda grafica: la tela col contesto esce dalla pagina, al suo posto una vuota e uguale
+  const libera = () => {
+    clearTimeout(attesa);
+    if (!gl && !cx) return;
+    const vecchio = gl, vecchia = tela;
+    gl = null; prog = null; cx = null;
+    cambiaTela();                                            // prima il cambio: l'evento di perdita della vecchia va ignorato
+    try { vecchio?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (_) {}
+    vecchia.width = vecchia.height = 0;                      // su iPhone la memoria di una tela buttata torna tardi
+  };
+  // prende la scheda grafica quando c'è un quadro da disegnare, mai a schermo spento
+  const apri = () => {
+    if (gl || cx) return true;
+    if (document.hidden) return false;
+    prendiContesto(perdite < 3);
+    if (W) { costruisciAtlante(); if (gl) misuraGL(); ultimoDisegno = -1e9; }
+    return !!(gl || cx);
+  };
   const rinasci = () => {
-    if (document.hidden) { attesa = setTimeout(rinasci, 1000); return; }
-    cambiaTela(); prendiContesto(perdite < 3);
-    if (W) { misura(true); ultimoDisegno = -1e9; }
+    if (document.hidden) return;                             // al ritorno a schermo la scena si riapre da sola
+    libera(); apri();
   };
   const ascoltaGL = (questa) => {
     questa.addEventListener('webglcontextlost', (e) => {
       if (questa !== tela) return;
-      e.preventDefault(); prog = null; perdite++;
-      clearTimeout(attesa); attesa = setTimeout(rinasci, 1500);
+      prog = null; perdite++;
+      clearTimeout(attesa);
+      if (document.hidden) { libera(); return; }             // a telefono bloccato: niente richiesta di ridarla
+      e.preventDefault(); attesa = setTimeout(rinasci, 1500);
     });
     questa.addEventListener('webglcontextrestored', () => {
       if (questa !== tela) return;
       clearTimeout(attesa);
+      if (document.hidden) { libera(); return; }
       if (!iniziaGL()) { rinasci(); return; }
       if (W) { costruisciAtlante(); misuraGL(); ultimoDisegno = -1e9; disegna(); }
     });
   };
-  prendiContesto(true);
 
   // ---------- atlante: ogni segno in ogni colore, disegnato una volta
   // le tele di lavoro sono sempre le stesse: su iPhone la memoria di una tela buttata torna tardi, e rifarle a ogni
@@ -172,6 +195,7 @@ void main(){
       gl.uniform2f(U.passo, aw, ah); gl.uniform2f(U.atl, base.width, base.height);
       return;
     }
+    if (!cx) return;                                         // nessuna tela ancora: l'atlante si finisce aprendola
     const a = atlante || document.createElement('canvas');
     a.width = base.width; a.height = ah * COLORI.length * LIVELLI;
     const d = a.getContext('2d');
@@ -499,6 +523,7 @@ void main(){
     disegnaScintille(p.scan >= 1);
   };
   const disegna = () => {
+    if (!apri()) return;                                     // la prima volta (e al ritorno a schermo) si prende la tela
     if (gl) {
       if (!prog || gl.isContextLost()) return;
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, col, rig * 3, gl.LUMINANCE, gl.UNSIGNED_BYTE, celle);
@@ -517,10 +542,17 @@ void main(){
     }
   };
 
+  // ---------- schermo spento o pagina lasciata: la scheda grafica torna subito al telefono, anche a scena ferma
+  document.addEventListener('visibilitychange', () => { if (document.hidden) libera(); });
+  addEventListener('pagehide', libera);
+
   // ---------- versione ferma: movimento ridotto, la cartella blu e basta, senza fuoco
   if (fermo) {
     const FERMA = { scan: 1, fuoco: 0, vampa: 0 };
     const statico = (forza) => { if (!misura(forza === true)) return; G.fill(0); disegnaFile(FERMA, 0); disegna(); };
+    // la tela liberata a schermo spento è vuota: al ritorno la cartella si ridisegna
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) statico(true); });
+    addEventListener('pageshow', (e) => { if (e.persisted) statico(true); });
     new ResizeObserver(statico).observe(palco);
     document.fonts?.load('500 12px RocciaMono').then(() => statico(true), () => {});
     return;
