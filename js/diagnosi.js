@@ -64,6 +64,11 @@
   ['pagehide', 'pageshow', 'online', 'offline'].forEach((e) => window.addEventListener(e, () => scriviInCima(e)));
   ['freeze', 'resume'].forEach((e) => document.addEventListener(e, () => scriviInCima(e)));
   try { navigator.audioSession?.addEventListener?.('statechange', () => scriviInCima('SESSIONE')); } catch (_) {}
+  // i comandi che il lettore riceve (schermata bloccata, AirPods, auto) e le pause decise dal sito stesso
+  window.addEventListener('rocciamusic:comando', (e) => scriviInCima('COMANDO', String(e.detail)));
+  // il video decorativo della home: in risparmio energetico Safari non lo avvia da solo, parte al primo tocco
+  const video = document.getElementById('hero-video');
+  if (video) ['play', 'playing', 'pause'].forEach((e) => video.addEventListener(e, () => scriviInCima('VIDEO-' + e)));
   setInterval(() => { if (!audio.paused || document.hidden) scriviInCima('battito'); }, 5000);
   scriviInCima('avvio', navigator.userAgent.replace(/^.*?\(([^)]*)\).*?(Version\/[\d.]+)?.*$/, '$1 $2'));
 })();
