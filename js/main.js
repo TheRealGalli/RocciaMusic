@@ -128,7 +128,6 @@
     renderProgress(track);
   };
   const pause = () => {
-    window.dispatchEvent(new CustomEvent('rocciamusic:comando', { detail: 'pausa dal sito' }));
     wantsPlayback = false;
     ++playRequest;
     clearRetry();
@@ -183,7 +182,6 @@
     });
   };
   const failPlayback = (track, error) => {
-    window.dispatchEvent(new CustomEvent('rocciamusic:comando', { detail: 'guasto ' + (error?.name || error?.code || 'blocco') }));
     clearRetry();
     wantsPlayback = false;
     ++playRequest;
@@ -276,13 +274,7 @@
   };
   if ('mediaSession' in navigator) {
     Object.entries(handlers).forEach(([action, handler]) => {
-      try {
-        navigator.mediaSession.setActionHandler(action, (details) => {
-          // Schermata bloccata, cuffie, auto: il comando si annuncia (lo legge solo la diagnosi), poi si esegue.
-          window.dispatchEvent(new CustomEvent('rocciamusic:comando', { detail: action }));
-          handler(details);
-        });
-      } catch (_) {}
+      try { navigator.mediaSession.setActionHandler(action, handler); } catch (_) {}
     });
   }
 
