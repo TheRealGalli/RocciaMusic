@@ -98,11 +98,12 @@ Phones get a smaller video without audio; reduced motion or data saver keep the 
 `python3 scripts/build_responsive_images.py` (Pillow). Videos: `python3 scripts/build_hero_media.py` (ffmpeg with libvpx).
 
 **MCP section (`css/mcp.css`, `js/mcp.js`).** The `#mcp` scene at the bottom: a 200svh scroll-driven, reversible ASCII
-scene on one canvas with no visible text. A blue Mac-style folder forms out of embers (a dotted outline, then a white
+scene on one canvas. A blue Mac-style folder forms out of embers (a dotted outline, then a white
 front that writes it), then catches fire: tongues of flame rise from its bottom edge around and behind it, with sparks
 and a little smoke, while the folder stays whole and blue with its edges glowing. The fire keeps moving when the
 scroll stops and flares under the pointer or on focus; scrolling back up puts it out and the folder falls back into
-embers. The folder is the link to the GitHub repository. Reduced motion shows the folder, still. Drawing is WebGL: the grid (glyph, colour and
+embers. Under the folder, just below the fire, its name (Roccia Music MCP) types itself out like a Mac file label;
+the folder is the link to the GitHub repository and is clickable only once the name is written. Reduced motion shows the folder, still. Drawing is WebGL: the grid (glyph, colour and
 opacity of every cell) is uploaded as one small texture and a single draw call paints the whole canvas, sampling a
 glyph atlas; without WebGL it falls back to one `drawImage` per cell. On large screens the characters grow so the grid
 stays under 12,000 cells, and the canvas is redrawn at most 60 times a second, also on 120 Hz screens.

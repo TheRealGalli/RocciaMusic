@@ -2,7 +2,8 @@
    In fondo alla pagina tutto diventa nero: una cartella blu disegnata in caratteri, come quelle del Mac, si forma dal
    buio (braci, il contorno a puntini, un fronte bianco che la scrive) e poi prende fuoco: le lingue nascono dal suo
    bordo basso e salgono intorno e dietro. La cartella non si consuma: resta blu, col bordo che si scalda. È il link
-   al GitHub dell'MCP; sotto il puntatore, col focus o al tocco il fuoco divampa.
+   al GitHub dell'MCP; sotto il puntatore, col focus o al tocco il fuoco divampa. Sotto la cartella, appena sotto il
+   fuoco, si scrive il suo nome (Roccia Music MCP), come sul Mac: la cartella si clicca solo quando il nome c'è.
    Tutto è guidato dallo scorrimento e reversibile: scorrendo il fuoco cresce, risalendo si spegne e la cartella torna
    in braci. Il fuoco vive anche a scorrimento fermo.
    Stesso linguaggio ASCII di RocciaKarats.com e RocciaTech.com: rampa, celle, fronte bianco, sfarfallio.
@@ -25,7 +26,8 @@
 
   // ---------- segni, colori, tempi
   const RAMPA = ' .·:-=+*1R#E%0@';                          // dal vuoto al pieno, la stessa di Karats
-  const SEGNI = [...new Set([...RAMPA, ...'/\\|_^~\'!'])];   // in fondo: lingue, fumo, scintille
+  const NOME = 'Roccia Music MCP';                          // il nome sotto la cartella
+  const SEGNI = [...new Set([...RAMPA, ...'/\\|_^~\'!', ...NOME, '█'])];   // poi: lingue, fumo, scintille, il nome e il cursore
   const IDX = new Map(SEGNI.map((c, i) => [c, i]));
   const g = (c) => IDX.get(c) || 0;
 
@@ -35,8 +37,9 @@
   const BLU = 8, BLU_HI = 9, BLU_MEDIO = 10, BLU_SCURO = 11, BLU_NOTTE = 12;                                // la cartella
 
   // in "schermi di scorrimento": 0 = la sezione entra dal basso, 1 = il palco si ferma, 2 = la sezione finisce.
-  // Metà per formarsi (mentre entra), metà per accendersi (col palco fermo); poi il fuoco cresce ancora un poco
-  const T = { scan: [0.42, 1.05], fuoco: [1.12, 1.6], cresce: [1.6, 2.0] };
+  // Metà per formarsi (mentre entra), metà per accendersi (col palco fermo); poi il fuoco cresce ancora un poco.
+  // Il nome si scrive appena la cartella è finita, mentre il fuoco parte
+  const T = { scan: [0.42, 1.05], nome: [1.03, 1.17], fuoco: [1.12, 1.6], cresce: [1.6, 2.0] };
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const tra = (s, [a, b]) => clamp((s - a) / (b - a));
   const dolce = (x) => x * x * (3 - 2 * x);
@@ -57,8 +60,9 @@
   // ogni colore in LIVELLI trasparenze già nell'atlante: il disegno è solo un drawImage per cella, mai un cambio di globalAlpha
   const LIVELLI = 12, LIV = new Uint8Array(256);
   for (let a = 0; a < 256; a++) LIV[a] = clamp(Math.round(a / 255 * LIVELLI) - 1, 0, LIVELLI - 1);
-  // la cartella: misura, angolo in alto a sinistra, la riga del fuoco (sotto il suo bordo basso) e quanto il fuoco la deborda
-  let FW = 0, FH = 0, fx0 = 0, fy0 = 0, fondo = 0, margine = 0, sopra = false;
+  // la cartella: misura, angolo in alto a sinistra, la riga del fuoco (sotto il suo bordo basso), quanto il fuoco la
+  // deborda e la riga del nome (una riga vuota sotto quella del fuoco)
+  let FW = 0, FH = 0, fx0 = 0, fy0 = 0, fondo = 0, margine = 0, rNome = 0, sopra = false;
   let fG, fK, fA, fMask, fBordo, dietro = new Uint8Array(0);   // dietro: 1 le celle coperte dalla cartella, 2 i suoi fianchi
   const scintille = [], scorta = [];                          // scorta: le scintille spente, riusate
   const spegniScintille = () => { while (scintille.length) scorta.push(scintille.pop()); };
@@ -219,7 +223,7 @@ void main(){
     FH = Math.round(FW * cw / ch / 1.34);
     fx0 = Math.round((col - FW) / 2);
     fy0 = Math.round(rig * 0.6 - FH / 2);
-    fondo = Math.min(rig - 1, fy0 + FH); margine = Math.max(3, Math.round(FW * 0.14));
+    fondo = Math.min(rig - 1, fy0 + FH); margine = Math.max(3, Math.round(FW * 0.14)); rNome = Math.min(rig - 1, fondo + 2);
     const lingR = Math.max(2, Math.round(FH * 0.1)), lingW = Math.round(FW * 0.38);
     const fApre = lingR + Math.max(2, Math.round(FH * 0.12));   // dove il davanti si stacca dal dorso
     const m = FW * FH, hF = FH - fApre;
@@ -278,8 +282,8 @@ void main(){
     for (let r = Math.max(0, fy0); r < Math.min(rig, fy0 + FH); r++) for (let q = 0; q < col; q++) {   // due celle accanto ai fianchi
       if (!dietro[r * col + q] && ((q > 0 && dietro[r * col + q - 1] === 1) || (q > 1 && dietro[r * col + q - 2] === 1) || (q < col - 1 && dietro[r * col + q + 1] === 1) || (q < col - 2 && dietro[r * col + q + 2] === 1))) dietro[r * col + q] = 2;
     }
-    // il collegamento al GitHub sta esattamente sopra la cartella; la luce calda dietro, nel mezzo del fuoco
-    if (cartella) Object.assign(cartella.style, { display: 'block', left: `${tela.offsetLeft + fx0 * cw}px`, top: `${tela.offsetTop + fy0 * ch}px`, width: `${FW * cw}px`, height: `${FH * ch}px` });
+    // il collegamento al GitHub sta esattamente sopra la cartella e il suo nome; la luce calda dietro, nel mezzo del fuoco
+    if (cartella) Object.assign(cartella.style, { display: 'block', left: `${tela.offsetLeft + fx0 * cw}px`, top: `${tela.offsetTop + fy0 * ch}px`, width: `${FW * cw}px`, height: `${(rNome + 1 - fy0) * ch}px` });
     if (aura) aura.style.top = `${tela.offsetTop + (fy0 + FH * 0.45) * ch}px`;
   };
 
@@ -358,6 +362,16 @@ void main(){
         if (e > 0.08 && r < rig && calore[r * col + q] < FIAMMA) metti(q, r, g(e > 0.55 ? '=' : e > 0.25 ? '-' : '.'), BLU_NOTTE, 230 * e * om);
       }
     }
+  };
+
+  // ---------- il nome sotto la cartella: si batte lettera per lettera col cursore, e risalendo si cancella.
+  // Bianco; sotto il puntatore azzurro. Sta sopra a tutto: scintille e braci non lo coprono
+  const CURSORE = g('█');
+  const disegnaNome = (p, tick) => {
+    if (p.nome <= 0) return;
+    const L = NOME.length, quanti = Math.round(p.nome * L), c0 = fx0 + Math.round((FW - L) / 2);
+    for (let x = 0; x < quanti; x++) metti(c0 + x, rNome, g(NOME[x]), sopra ? BLU_HI : BIANCO, 240);
+    if (quanti < L && (tick / 3 | 0) & 1) metti(c0 + quanti, rNome, CURSORE, BLU_HI, 210);
   };
 
   // ---------- le scintille: tipo 0 scintilla, tipo 1 brace lenta che ondeggia
@@ -513,7 +527,7 @@ void main(){
 
   // ---------- un fotogramma: prima il fuoco, sopra la cartella (il fuoco le sta dietro), poi le scintille
   const fasi = (s, o = {}) => {                              // o: l'oggetto da riempire (il quadro ne riusa uno)
-    o.scan = tra(s, T.scan); o.fuoco = dolce(tra(s, T.fuoco)) + 0.3 * dolce(tra(s, T.cresce)); o.vampa = 0;
+    o.scan = tra(s, T.scan); o.nome = tra(s, T.nome); o.fuoco = dolce(tra(s, T.fuoco)) + 0.3 * dolce(tra(s, T.cresce)); o.vampa = 0;
     return o;
   };
   const componi = (p, tick) => {
@@ -521,6 +535,7 @@ void main(){
     disegnaFuoco(p.vampa);
     if (p.scan > 0) disegnaFile(p, tick);
     disegnaScintille(p.scan >= 1);
+    disegnaNome(p, tick);
   };
   const disegna = () => {
     if (!apri()) return;                                     // la prima volta (e al ritorno a schermo) si prende la tela
@@ -548,8 +563,8 @@ void main(){
 
   // ---------- versione ferma: movimento ridotto, la cartella blu e basta, senza fuoco
   if (fermo) {
-    const FERMA = { scan: 1, fuoco: 0, vampa: 0 };
-    const statico = (forza) => { if (!misura(forza === true)) return; G.fill(0); disegnaFile(FERMA, 0); disegna(); };
+    const FERMA = { scan: 1, nome: 1, fuoco: 0, vampa: 0 };
+    const statico = (forza) => { if (!misura(forza === true)) return; G.fill(0); disegnaFile(FERMA, 0); disegnaNome(FERMA, 0); disegna(); };
     // la tela liberata a schermo spento è vuota: al ritorno la cartella si ridisegna
     document.addEventListener('visibilitychange', () => { if (!document.hidden) statico(true); });
     addEventListener('pageshow', (e) => { if (e.persisted) statico(true); });
@@ -573,6 +588,7 @@ void main(){
   blocca();
   addEventListener('resize', blocca, { passive: true });
   scena.classList.add('mcp--vivo');
+  cartella.classList.remove('attiva');                       // nella scena viva si clicca solo col nome scritto
   // la tela si ridisegna al più 60 volte al secondo, anche sugli schermi a 120 Hz
   // (se l'orologio torna indietro si disegna lo stesso: la scena non resta mai ferma ad aspettare)
   const ridisegna = (adesso) => {
@@ -581,16 +597,17 @@ void main(){
     ultimoDisegno = adesso; return true;
   };
   let vista = false, id = 0, ultimo = 0, accFuoco = 0, alto = 0, sStoria = -99, vStoria = 0;
-  let vampa = 0, spinta = 0, vampaPrima = false, accesoPrima = false, frontePrima = -1, cartellaAttiva = true;
+  let vampa = 0, spinta = 0, vampaPrima = false, accesoPrima = false, frontePrima = -1, cartellaAttiva = false;
   const FQ = fasi(0);
   const stili = new Map();
   const stile = (el, prop, val) => {                         // scrive nel DOM solo se il valore cambia
     let m = stili.get(el); if (!m) stili.set(el, (m = {}));
     if (m[prop] !== val) { m[prop] = val; el.style[prop] = val; }
   };
-  const attivaCartella = (ok) => {                           // cliccabile quando c'è; con la tastiera sempre
+  const attivaCartella = (ok) => {                           // cliccabile solo col nome scritto; con la tastiera sempre
     if (ok === cartellaAttiva) return;
     cartellaAttiva = ok; cartella.classList.toggle('attiva', ok);
+    if (!ok && document.activeElement !== cartella) sopra = false;   // il puntatore non la tiene accesa da sotto
   };
   const spegni = () => { calore.fill(0); fumo.fill(0); fuocoVivo = false; spegniScintille(); frontePrima = -1; vampa = spinta = 0; };
   // un soffio di scintille da dietro la cartella: dal bordo alto e dai fianchi
@@ -651,7 +668,7 @@ void main(){
     if (ridisegna(adesso)) { componi(p, tick); disegna(); }
     // la luce calda dietro respira col fuoco
     stile(aura, 'opacity', (Math.min(1, f) * 0.85 * (0.9 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 4.1))).toFixed(2));
-    attivaCartella(p.scan > 0.5);
+    attivaCartella(p.nome >= 1);
   };
   // un quadro andato storto non ferma la scena: si rimisura tutto (al più ogni due secondi) e si va avanti
   let errori = 0, riparata = -1e9;
