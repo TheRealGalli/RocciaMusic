@@ -7,22 +7,29 @@
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   };
-  const tracks = Array.from(document.querySelectorAll('.giradischi-item:not([data-unreleased])'), (item) => {
-    const source = item.querySelector('.track-source');
-    return {
+  // One album slot per song. Versions share its controls, never its position.
+  const incoming = new URL(location.href).searchParams.get('track');
+  const albumSlots = Array.from(document.querySelectorAll('.giradischi-item:not([data-unreleased])'), (item) => {
+    const controls = {
       item,
-      id: item.dataset.trackId,
-      // A card with a ciphered title names itself in data-title (lock screen, aria-label).
-      title: item.dataset.title || item.querySelector('.track-title').textContent.trim(),
-      src: source.content.querySelector('audio').getAttribute('src'),
-      duration: Number(source.dataset.duration) || 0,
-      position: 0,
       button: item.querySelector('.track-play-btn'),
       fill: item.querySelector('.track-progress-fill'),
       time: item.querySelector('.track-time-current'),
       total: item.querySelector('.track-time-duration')
     };
+    return Array.from(item.querySelectorAll('.track-source'), (source) => {
+      const card = source.closest('.version-card');
+      return {
+        ...controls, card,
+        id: card?.dataset.version || item.dataset.trackId,
+        title: card?.dataset.title || item.dataset.title || item.querySelector('.track-title').textContent.trim(),
+        src: source.content.querySelector('audio').getAttribute('src'),
+        duration: Number(source.dataset.duration) || 0,
+        position: 0
+      };
+    });
   });
+  const tracks = albumSlots.map((versions) => versions.find((v) => v.id === incoming) || versions[0]);
   let currentTrack = null;
   let pendingSeek = null;
   let wantsPlayback = false;
@@ -56,6 +63,10 @@
     track.button?.setAttribute('title', playing ? 'Pausa' : 'Play');
     track.button?.setAttribute('aria-label', `${playing ? 'Pausa' : 'Riproduci'} ${track.title}`);
     track.button?.setAttribute('aria-pressed', String(playing));
+    if (track.card) {
+      track.card.setAttribute('aria-label', track.button.getAttribute('aria-label'));
+      track.card.title = playing ? 'Pausa' : 'Riproduci';
+    }
   };
   const setPlaybackState = (state) => {
     try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = state; } catch (_) {}
@@ -137,24 +148,27 @@
     syncPositionState();
     // Keep the selected track and artwork so lock-screen Play resumes it.
   };
+  const loadTrack = (track, restart, preload) => {
+    if (currentTrack) {
+      currentTrack.position = pendingSeek ?? (audio.ended ? 0 : audio.currentTime);
+      updatePlayState(currentTrack, false);
+      renderProgress(currentTrack);
+    }
+    currentTrack = track;
+    audio.dataset.track = track.id;
+    pendingSeek = restart ? 0 : track.position;
+    audio.src = track.src;
+    audio.preload = preload;
+    audio.load();
+    lastSyncSec = -1;
+  };
   const playTrack = (track, restart = false) => {
     if (!track) return;
     preparePlayback();
     clearRetry();
     const request = ++playRequest;
     if (currentTrack !== track) {
-      if (currentTrack) {
-        currentTrack.position = pendingSeek ?? (audio.ended ? 0 : audio.currentTime);
-        updatePlayState(currentTrack, false);
-        renderProgress(currentTrack);
-      }
-      currentTrack = track;
-      audio.dataset.track = track.id;
-      pendingSeek = restart ? 0 : track.position;
-      audio.src = track.src;
-      audio.preload = 'auto';
-      audio.load();
-      lastSyncSec = -1;
+      loadTrack(track, restart, 'auto');
     } else if (audio.error || sourceBroken) {
       // A failed or dead load cannot recover by itself: reload the same song at its position.
       pendingSeek = restart ? 0 : (pendingSeek ?? track.position);
@@ -342,16 +356,55 @@
     failPlayback(currentTrack, audio.error);
   });
 
-  tracks.forEach((track) => {
-    renderProgress(track);
-    updatePlayState(track, false);
+  albumSlots.forEach((versions, index) => {
+    let track = tracks[index];
+    const { item } = track;
     const toggle = () => {
       if (track === currentTrack && (wantsPlayback || !audio.paused)) pause();
       else playTrack(track);
     };
+    const showVersion = () => {
+      if (track.card) {
+        item.dataset.activeVersion = track.id;
+        item.querySelector('.track-title').textContent = track.title;
+        for (const version of versions) {
+          version.card.classList.toggle('is-front', version === track);
+          if (version !== track) {
+            version.card.title = 'Porta davanti ' + version.title;
+            version.card.setAttribute('aria-label', version.card.title);
+          }
+        }
+        // The last rendered values belong to the other version.
+        track.shownWidth = track.shownTime = track.shownTotal = null;
+        item.dispatchEvent(new CustomEvent('rocciamusic:version'));
+      }
+      renderProgress(track);
+      updatePlayState(track, track === currentTrack && wantsPlayback);
+    };
+    showVersion();
     track.button?.addEventListener('click', (event) => { event.stopPropagation(); toggle(); });
-    track.item.querySelector('.giradischi-vinyl-wrap')?.addEventListener('click', toggle);
-    track.item.querySelector('.track-progress-bar')?.addEventListener('click', (event) => {
+    if (track.card) {
+      versions.forEach((version) => version.card.addEventListener('click', () => {
+        if (version === track) return toggle();
+        const active = currentTrack === track;
+        tracks[index] = track = version;
+        item.querySelector('.track-playback-error')?.remove();
+        if (active && wantsPlayback) {
+          playTrack(track);
+        } else if (active) {
+          clearRetry();
+          ++playRequest;
+          sourceBroken = recoverWhenVisible = false;
+          loadTrack(track, false, 'metadata');
+          setMediaSession();
+        }
+        showVersion();
+        item.querySelector('.version-deck').classList.add('has-swapped');
+      }));
+    } else {
+      item.querySelector('.giradischi-vinyl-wrap')?.addEventListener('click', toggle);
+    }
+    item.querySelector('.track-progress-bar')?.addEventListener('click', (event) => {
       event.stopPropagation();
       const rect = event.currentTarget.getBoundingClientRect();
       if (!rect.width || !track.duration) return;

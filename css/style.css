@@ -158,6 +158,85 @@ a{color:inherit}
 .giradischi-item.is-playing .giradischi-img {
   filter: drop-shadow(0 0 22px rgba(230, 0, 30, 1)) drop-shadow(0 0 45px rgba(200, 0, 0, 0.8)) drop-shadow(0 0 80px rgba(160, 0, 0, 0.5));
 }
+/* Two pressings share one space in the grid. Leave a tappable crescent exposed. */
+.version-deck {
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  isolation: isolate;
+  --front: translate(-62%, -61%) rotate(-3deg);
+  --back: translate(-37%, -38%) rotate(9deg);
+}
+.version-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  appearance: none;
+  width: 72%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: var(--back);
+  z-index: 0;
+}
+.version-card.is-front { transform: var(--front); z-index: 1; }
+.version-card:focus-visible { outline: 2px solid #ffc271; outline-offset: 3px; }
+.version-card .giradischi-img { pointer-events: none; }
+.version-deck .version-card:not(.is-front) .giradischi-img { filter: brightness(.8); }
+.version-deck .version-card:not(.is-front):is(:hover, :focus-visible) .giradischi-img { filter: brightness(1.2); }
+.is-playing .version-card[data-version="superpersona-sigillo-multiversal"].is-front .giradischi-img {
+  filter: drop-shadow(0 0 16px rgba(255, 196, 74, .65));
+}
+/* A flat, rigid shuffle. The sweep follows the incoming edge only. */
+@media (prefers-reduced-motion: no-preference) {
+  .version-deck.has-swapped .version-card {
+    animation: lower-version .56s cubic-bezier(.36, 0, .28, 1);
+  }
+  .version-deck.has-swapped .version-card.is-front {
+    animation-name: lift-version;
+  }
+  .version-deck.has-swapped .is-front::before,
+  .version-deck.has-swapped .is-front::after {
+    content: "";
+    position: absolute;
+    inset: -3%;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    background: conic-gradient(transparent 27deg, #ffe9ae 30deg, #ff932e 50deg, #ff5b0040 114deg, transparent 181deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 96%, black 98%, transparent);
+    mask: radial-gradient(closest-side, transparent 96%, black 98%, transparent);
+    animation: vinyl-sweep .56s ease-out;
+  }
+  .version-deck.has-swapped .is-front::after {
+    inset: -5%;
+    animation-delay: 50ms;
+    background: conic-gradient(transparent 50deg, #ffbe6d99 54deg, transparent 122deg);
+  }
+  @keyframes vinyl-sweep {
+    0% { opacity: 0; transform: rotate(95deg); }
+    38% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(-80deg); }
+  }
+  @keyframes lift-version {
+    0% { transform: var(--back); z-index: 0; }
+    36% { transform: translate(-27%, -41%) rotate(16deg); z-index: 0; }
+    40% { z-index: 1; }
+    81% { transform: translate(-64%, -63%) rotate(-5deg); }
+    100% { transform: var(--front); z-index: 1; }
+  }
+  @keyframes lower-version {
+    0% { transform: var(--front); z-index: 1; }
+    36% { transform: translate(-75%, -57%) rotate(-12deg); z-index: 1; }
+    40% { z-index: 0; }
+    81% { transform: translate(-35%, -37%) rotate(11deg); }
+    100% { transform: var(--back); z-index: 0; }
+  }
+}
+
 /* Anchor the rectangular deck, independently of horns and other decoration. */
 .giradischi-item[data-track-id="models-intro"] {
   --art-scale: .88;

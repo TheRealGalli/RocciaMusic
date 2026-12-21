@@ -21,8 +21,8 @@
     </style>
 
     <!-- CSS principali -->
-    <link rel="preload" href="css/style.css?v=1.14.4" as="style" />
-    <link rel="stylesheet" href="css/style.css?v=1.14.4" />
+    <link rel="preload" href="css/style.css?v=1.15.1" as="style" />
+    <link rel="stylesheet" href="css/style.css?v=1.15.1" />
     <link rel="stylesheet" href="css/animations.css?v=1.1.0" />
     <link rel="stylesheet" href="css/sharing.css?v=1.3.0" />
     <link rel="stylesheet" href="css/mcp.css?v=1.5.0" />
@@ -628,13 +628,20 @@
             </div>
 
             <div class="giradischi-item" data-track-id="superpersona-sigillo">
-              <div class="giradischi-vinyl-wrap">
-                <img src="giradischi/inedito-09-v2.webp" srcset="giradischi/responsive/inedito-09-v2-320.webp 320w, giradischi/responsive/inedito-09-v2-640.webp 640w, giradischi/inedito-09-v2.webp 1315w" width="1315" height="1197" style="--art-scale:1.05271;--art-x:-0.3202%;--art-y:3.1184%;" sizes="(max-width: 640px) 175px, 320px" alt="Giradischi SUPERPERSONA - Il Sigillo (outro)" class="giradischi-img" loading="lazy" decoding="async" draggable="false" />
+              <div class="giradischi-vinyl-wrap version-deck" role="group" aria-label="Versioni di Il Sigillo">
+                <button type="button" class="version-card is-front" data-version="superpersona-sigillo-multiversal" data-title="SUPERPERSONA - Il Sigillo (Multiversal Outro)" aria-label="Riproduci Il Sigillo (Multiversal Outro)">
+                  <img src="giradischi/superpersona-sigillo-multiversal.png" srcset="giradischi/responsive/superpersona-sigillo-multiversal-320.webp 320w, giradischi/responsive/superpersona-sigillo-multiversal-640.webp 640w, giradischi/superpersona-sigillo-multiversal.png 1254w" sizes="(max-width: 640px) 175px, 320px" width="1254" height="1254" style="--art-scale:1.06;--art-x:0%;--art-y:0%;" alt="" class="giradischi-img" loading="lazy" decoding="async" draggable="false" />
+                  <template class="track-source" data-duration="136"><audio src="mp3%20track/SUPERPERSONA%20-%20Il%20Sigillo%20(Multiversal%20Outro).mp3?v=d0824b64b248"></audio></template>
+                </button>
+                <button type="button" class="version-card" data-version="superpersona-sigillo" data-title="SUPERPERSONA - Il Sigillo (outro)" aria-label="Porta davanti Il Sigillo (outro)">
+                  <img src="giradischi/inedito-09-v2.webp" srcset="giradischi/responsive/inedito-09-v2-320.webp 320w, giradischi/responsive/inedito-09-v2-640.webp 640w, giradischi/inedito-09-v2.webp 1315w" width="1315" height="1197" style="--art-scale:1.24;--art-x:0%;--art-y:-1%;" sizes="(max-width: 640px) 175px, 320px" alt="" class="giradischi-img" loading="lazy" decoding="async" draggable="false" />
+                  <template class="track-source" data-duration="184.267"><audio src="mp3%20track/SUPERPERSONA%20-%20Il%20Sigillo.mp3?v=cd7e9af94e48"></audio></template>
+                </button>
               </div>
-              <span class="track-number">24</span>
-              <h2 class="track-title">SUPERPERSONA - Il Sigillo (outro)</h2>
+              <span class="track-number">24 · 2 VERSIONI</span>
+              <h2 class="track-title" aria-live="polite">SUPERPERSONA - Il Sigillo (Multiversal Outro)</h2>
               <div class="track-player">
-                <button class="track-play-btn" aria-label="Riproduci SUPERPERSONA - Il Sigillo (outro)" title="Play">
+                <button class="track-play-btn" aria-label="Riproduci SUPERPERSONA - Il Sigillo (Multiversal Outro)" title="Play">
                   <span class="track-emoji">🔏</span>
                 </button>
                 <div class="track-progress-wrap">
@@ -646,7 +653,6 @@
                     <span class="track-time-duration">0:00</span>
                   </div>
                 </div>
-                <template class="track-source" data-duration="184.267"><audio src="mp3%20track/SUPERPERSONA%20-%20Il%20Sigillo.mp3?v=cd7e9af94e48"></audio></template>
               </div>
               <p class="track-badge">Beat inedito</p>
             </div>
@@ -677,8 +683,8 @@
     <audio id="music-audio" class="track-audio" preload="none" playsinline></audio>
     <script src="js/hero.js?v=1.1.1" defer></script>
     <!-- Anime.js CDN for timeline-based animations -->
-    <script src="js/main.js?v=1.8.5" defer></script>
-    <script src="js/sharing.js?v=1.6.0" defer></script>
+    <script src="js/main.js?v=1.9.0" defer></script>
+    <script src="js/sharing.js?v=1.7.0" defer></script>
     <script src="js/unreleased.js?v=1.1.1" defer></script>
     <script src="js/mcp.js?v=1.12.0" defer></script>
   </body>

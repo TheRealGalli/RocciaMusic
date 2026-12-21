@@ -33,6 +33,7 @@ class Tracks(HTMLParser):
         self.current = None
         self.depth = 0
         self.track_depth = 0
+        self.version = None
         self.in_title = False
 
     def handle_starttag(self, tag, attrs):
@@ -42,22 +43,29 @@ class Tracks(HTMLParser):
         if 'giradischi-item' in a.get('class', '').split() and 'data-unreleased' not in a:
             self.current = {'id': a['data-track-id'], 'title': '', 'beat': 'is-beat' in a['class'].split(), 'cipher': 'data-cipher' in a}
             self.track_depth = self.depth
+            self.has_versions = False
         if self.current is None:
             return
         if tag == 'h2' and 'track-title' in a.get('class', '').split():
             self.in_title = True
-        if tag == 'img':
-            self.current['image'] = unquote(urlsplit(a['src']).path)
-        if tag == 'audio':
-            self.current['audio'] = unquote(urlsplit(a['src']).path)
+        if tag == 'button' and 'data-version' in a:
+            self.version = {**self.current, 'id': a['data-version'], 'title': a['data-title']}
+            self.has_versions = True
+        if tag in ('img', 'audio'):
+            target = self.version or self.current
+            target['image' if tag == 'img' else 'audio'] = unquote(urlsplit(a['src']).path)
 
     def handle_endtag(self, tag):
+        if tag == 'button' and self.version:
+            self.items.append(self.version)
+            self.version = None
         if tag == 'h2':
             self.in_title = False
         if tag == 'div':
             if self.current is not None and self.depth == self.track_depth:
                 self.current['title'] = self.current['title'].strip()
-                self.items.append(self.current)
+                if not self.has_versions:
+                    self.items.append(self.current)
                 self.current = None
             self.depth -= 1
 
