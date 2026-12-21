@@ -9,9 +9,9 @@
   };
   // One album slot per song. Versions share its controls, never its position.
   const incoming = new URL(location.href).searchParams.get('track');
-  const albumSlots = Array.from(document.querySelectorAll('.giradischi-item:not([data-unreleased])'), (item) => {
+  const albumSlots = Array.from(document.querySelectorAll('.giradischi-item:not([data-unreleased])'), (item, slotIndex) => {
     const controls = {
-      item,
+      item, slotIndex,
       button: item.querySelector('.track-play-btn'),
       fill: item.querySelector('.track-progress-fill'),
       time: item.querySelector('.track-time-current'),
@@ -29,7 +29,24 @@
       };
     });
   });
-  const tracks = albumSlots.map((versions) => versions.find((v) => v.id === incoming) || versions[0]);
+  // Keep the choice on this page even if the mobile browser reloads it after standby.
+  // A fresh visit uses the front card, and a shared link always wins.
+  const rememberVersion = (track) => {
+    try {
+      const versions = { ...history.state?.albumVersions, [track.item.dataset.trackId]: track.id };
+      history.replaceState({ ...history.state, albumVersions: versions }, '');
+    } catch (_) {} // Playback still works if the browser blocks history updates.
+  };
+  const tracks = albumSlots.map((versions) => {
+    if (versions.length === 1) return versions[0];
+    const linked = versions.find(v => v.id === incoming);
+    if (linked) {
+      rememberVersion(linked);
+      return linked;
+    }
+    const saved = history.state?.albumVersions?.[versions[0].item.dataset.trackId];
+    return versions.find(v => v.id === saved) || versions.find(v => v.card?.classList.contains('is-front')) || versions[0];
+  });
   let currentTrack = null;
   let pendingSeek = null;
   let wantsPlayback = false;
@@ -41,7 +58,7 @@
   let recoveries = 0;
   let lastProgressAt = 0;
   let lastProgressTime = -1;
-  let prefetchedFor = null;
+  let prefetchedNext = null;
   let recoveredAt = 0;
   let retryTimer = null;
   let recoverWhenVisible = false; // A failure seen in standby, to repair once back on screen.
@@ -158,6 +175,8 @@
       renderProgress(currentTrack);
     }
     currentTrack = track;
+    recoverWhenVisible = false;
+    prefetchedNext = null;
     audio.dataset.track = track.id;
     pendingSeek = restart ? 0 : track.position;
     audio.src = track.src;
@@ -257,14 +276,19 @@
   // Il controllo parte solo al primo Play: chi non ascolta non tiene timer attivi.
   let stallWatch = null;
   const watchStalls = () => { if (!stallWatch) stallWatch = setInterval(checkStall, 3000); };
+  // A transport step always crosses a song boundary, even for a multi-version song.
+  const adjacentTrack = (offset) => {
+    const index = currentTrack?.slotIndex ?? (offset > 0 ? -1 : 0);
+    return tracks[(index + offset + tracks.length) % tracks.length];
+  };
   // Warm the CDN and connection for the next song, so the automatic change in standby
   // does not start from a cold request. Only the beginning: no whole-album downloads.
   const prefetchNext = () => {
-    if (!currentTrack || prefetchedFor === currentTrack || !Number.isFinite(audio.duration)) return;
+    if (!currentTrack || !Number.isFinite(audio.duration)) return;
     if (audio.duration - audio.currentTime > 30 || navigator.connection?.saveData) return;
-    prefetchedFor = currentTrack;
-    const next = tracks[(tracks.indexOf(currentTrack) + 1) % tracks.length];
-    if (!next || next === currentTrack || typeof fetch !== 'function') return;
+    const next = adjacentTrack(1);
+    if (!next || next === currentTrack || next === prefetchedNext || typeof fetch !== 'function') return;
+    prefetchedNext = next;
     try {
       fetch(next.src, { headers: { Range: 'bytes=0-393215' }, priority: 'low' })
         .then((response) => (response.status === 206 ? response.arrayBuffer() : response.body?.cancel()))
@@ -274,8 +298,7 @@
 
   const advance = (offset) => {
     if (!tracks.length) return;
-    const index = currentTrack ? tracks.indexOf(currentTrack) : (offset > 0 ? -1 : 0);
-    playTrack(tracks[(index + offset + tracks.length) % tracks.length], true);
+    playTrack(adjacentTrack(offset), true);
   };
 
   // Register once: transport handlers always use the current track on this element.
@@ -391,6 +414,7 @@
         if (version === track) return toggle();
         const active = currentTrack === track;
         tracks[index] = track = version;
+        rememberVersion(track);
         item.querySelector('.track-playback-error')?.remove();
         if (active && wantsPlayback) {
           playTrack(track);
@@ -401,6 +425,7 @@
           loadTrack(track, false, 'metadata');
           setMediaSession();
         }
+        if (!active && wantsPlayback) prefetchNext();
         showVersion();
         item.querySelector('.version-deck').classList.add('has-swapped');
       }));

@@ -75,7 +75,8 @@ try {
   });
   const home = `http://127.0.0.1:${port}/`;
   await page.goto(home);
-  await page.waitForFunction(() => document.querySelectorAll('.track-share-btn').length === 13);
+  const playable = page.locator('.giradischi-item:not([data-unreleased])');
+  assert.equal(await page.locator('.track-share-btn').count(), await playable.count());
   assert.equal(await page.locator('audio').count(), 1);
   assert.equal(await page.locator('#music-audio').getAttribute('src'), null);
   await page.locator('[data-track-id="fake-rete-neurale"] .track-play-btn').click();
@@ -119,17 +120,21 @@ try {
     const audio = document.querySelector('#music-audio');
     audio.currentTime = audio.duration - .2;
   });
-  await page.waitForFunction(() => document.querySelector('#music-audio').dataset.track === 'underground-impianti' && document.querySelector('#music-audio').currentTime > .1);
-  assert.equal(await page.evaluate(() => navigator.mediaSession.metadata.title), 'Underground - Gli Impianti');
+  await page.waitForFunction(() => document.querySelector('#music-audio').dataset.track === 'inedito-02' && document.querySelector('#music-audio').currentTime > .1);
+  assert.equal(await page.evaluate(() => navigator.mediaSession.metadata.title), 'MONTAGEM — Le antenne (beat)');
   await page.evaluate(() => window.__mediaHandlers.previoustrack());
   await page.waitForFunction(() => document.querySelector('#music-audio').dataset.track === 'fake-rete-neurale' && document.querySelector('#music-audio').currentTime > .1);
-  const ids = await page.locator('.giradischi-item:not([data-unreleased])').evaluateAll(items => items.map(item => item.dataset.trackId));
+  const ids = await playable.evaluateAll(items => items.map(item => item.dataset.activeVersion || item.dataset.trackId));
+  const original = 'superpersona-sigillo';
+  const multiverse = original + '-multiversal';
+  assert.equal(ids.at(-1), multiverse);
+  assert.ok(!ids.includes(original));
   const currentID = await page.locator('#music-audio').getAttribute('data-track');
   const nextIndex = ids.indexOf(currentID) + 1;
   for (const id of [...ids.slice(nextIndex), ...ids.slice(0, nextIndex)]) {
     await page.evaluate(() => window.__mediaHandlers.nexttrack());
     await page.waitForFunction(id => document.querySelector('#music-audio').dataset.track === id && document.querySelector('#music-audio').currentTime > .1, id);
-    assert.ok((await page.evaluate(() => navigator.mediaSession.metadata.artwork[0].src)).endsWith(`/${id}.jpg`));
+    assert.ok((await page.evaluate(() => new URL(navigator.mediaSession.metadata.artwork[0].src).pathname)).endsWith(`/${id}.jpg`));
   }
   await page.evaluate(() => {
     window.__hidden = false;
@@ -147,11 +152,65 @@ try {
   await page.screenshot({path:'/tmp/rocciamusic-webkit-player.png'});
 
   await page.goto(home + 'brani/player-cuore/');
-  await page.waitForURL('**/?track=player-cuore');
-  await page.locator('.shared-track-start').click();
+  await page.locator('[data-track-id="player-cuore"] .track-play-btn').click();
   await page.waitForFunction(() => document.querySelector('#music-audio').currentTime > .1);
   assert.equal(await page.locator('#music-audio').getAttribute('data-track'), 'player-cuore');
-  await page.waitForFunction(() => !document.querySelector('.shared-track-start'));
+  assert.equal(new URL(page.url()).searchParams.has('track'), false);
+
+  // A change on the site replaces just the last album slot. Exercise the real
+  // ended event and transport handlers using the original unlocked element.
+  const waitForSong = id => page.waitForFunction(id => {
+    const a = document.querySelector('#music-audio');
+    return a.dataset.track === id && !a.paused && a.currentTime > .05;
+  }, id);
+  const finish = () => page.locator('#music-audio').evaluate(a => { a.currentTime = a.duration - .3; });
+  const visibility = hidden => page.evaluate(hidden => {
+    Object.defineProperty(document, 'hidden', {configurable:true, value:hidden});
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  const deck = page.locator('.version-deck');
+  const flip = () => deck.locator('.version-card:not(.is-front)').evaluate(button => button.click());
+  const transport = action => page.evaluate(action => window.__mediaHandlers[action](), action);
+  await page.locator('[data-track-id="inedito-08"] .track-play-btn').click();
+  await waitForSong('inedito-08');
+  await page.locator('#music-audio').evaluate(a => { a.currentTime = a.duration - 20; });
+  await page.waitForFunction(() => document.querySelector('#music-audio').currentTime > 20);
+  await flip();
+  await waitForSong('inedito-08');
+  await visibility(true);
+  await finish();
+  await waitForSong(original);
+  await transport('pause');
+  await transport('play');
+  await waitForSong(original);
+  await finish();
+  await waitForSong(ids[0]);
+  await transport('previoustrack');
+  await waitForSong(original);
+  await transport('previoustrack');
+  await waitForSong('inedito-08');
+  await transport('nexttrack');
+  await waitForSong(original);
+  await visibility(false);
+  await flip();
+  await waitForSong(multiverse);
+  await visibility(true);
+  await finish();
+  await waitForSong(ids[0]);
+  await transport('previoustrack');
+  await waitForSong(multiverse);
+  await visibility(false);
+  await transport('pause');
+  await flip();
+  assert.ok(await page.locator('#music-audio').evaluate(a => a.paused));
+  await transport('play');
+  await waitForSong(original);
+  await page.reload();
+  assert.equal(await deck.locator('.is-front').getAttribute('data-version'), original);
+  assert.equal(await page.locator('#music-audio').getAttribute('src'), null);
+  await page.goto(home + 'brani/' + multiverse + '/');
+  assert.equal(await deck.locator('.is-front').getAttribute('data-version'), multiverse);
+  console.log('Both versions verified in a single album slot, including standby, wraparound and reload');
   assert.deepEqual(errors, []);
   await context.close();
 
