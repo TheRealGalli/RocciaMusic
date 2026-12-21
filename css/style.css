@@ -158,13 +158,13 @@ a{color:inherit}
 .giradischi-item.is-playing .giradischi-img {
   filter: drop-shadow(0 0 22px rgba(230, 0, 30, 1)) drop-shadow(0 0 45px rgba(200, 0, 0, 0.8)) drop-shadow(0 0 80px rgba(160, 0, 0, 0.5));
 }
-/* Two pressings share one space in the grid. Leave a tappable crescent exposed. */
+/* Symmetric offsets leave one third of the rear disc exposed on the left. */
 .version-deck {
   overflow: clip;
   overflow-clip-margin: 12px;
   isolation: isolate;
-  --front: translate(-62%, -61%) rotate(-3deg);
-  --back: translate(-37%, -38%) rotate(9deg);
+  --front: translate(-33.333%, -50%);
+  --back: translate(-66.667%, -50%);
 }
 .version-card {
   position: absolute;
@@ -184,7 +184,17 @@ a{color:inherit}
 }
 .version-card.is-front { transform: var(--front); z-index: 1; }
 .version-card:focus-visible { outline: 2px solid #ffc271; outline-offset: 3px; }
+/* Match visible diameters and centers despite the transparent margins in each source. */
 .version-card .giradischi-img { pointer-events: none; }
+.version-card[data-version="superpersona-sigillo"] {
+  --art-scale: 1.264;
+  --art-x: .18%;
+  --art-y: -1%;
+}
+.version-card[data-version="superpersona-sigillo-multiversal"] {
+  --art-scale: 1.47;
+  --art-x: .44%;
+}
 .version-deck .version-card:not(.is-front) .giradischi-img { filter: brightness(.8); }
 .version-deck .version-card:not(.is-front):is(:hover, :focus-visible) .giradischi-img { filter: brightness(1.2); }
 .is-playing .version-card[data-version="superpersona-sigillo-multiversal"].is-front .giradischi-img {
@@ -223,16 +233,16 @@ a{color:inherit}
   }
   @keyframes lift-version {
     0% { transform: var(--back); z-index: 0; }
-    36% { transform: translate(-27%, -41%) rotate(16deg); z-index: 0; }
+    36% { transform: translate(-72%, -50%); z-index: 0; }
     40% { z-index: 1; }
-    81% { transform: translate(-64%, -63%) rotate(-5deg); }
+    81% { transform: translate(-31%, -50%); }
     100% { transform: var(--front); z-index: 1; }
   }
   @keyframes lower-version {
     0% { transform: var(--front); z-index: 1; }
-    36% { transform: translate(-75%, -57%) rotate(-12deg); z-index: 1; }
+    36% { transform: translate(-28%, -50%); z-index: 1; }
     40% { z-index: 0; }
-    81% { transform: translate(-35%, -37%) rotate(11deg); }
+    81% { transform: translate(-69%, -50%); }
     100% { transform: var(--back); z-index: 0; }
   }
 }
