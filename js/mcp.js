@@ -222,7 +222,9 @@ void main(){
     FW = Math.max(24, Math.min(Math.round(col * 0.66), Math.round(rig * 0.4 * 1.34 * ch / cw), 54, col - 2));
     FH = Math.round(FW * cw / ch / 1.34);
     fx0 = Math.round((col - FW) / 2);
-    fy0 = Math.round(rig * 0.6 - FH / 2);
+    // Reserve room below the name for the separate Studio link, even in landscape.
+    const spazioLink = fermo ? 0 : Math.ceil(52 / ch);
+    fy0 = Math.max(0, Math.min(Math.round(rig * 0.6 - FH / 2), rig - FH - 3 - spazioLink));
     fondo = Math.min(rig - 1, fy0 + FH); margine = Math.max(3, Math.round(FW * 0.14)); rNome = Math.min(rig - 1, fondo + 2);
     const lingR = Math.max(2, Math.round(FH * 0.1)), lingW = Math.round(FW * 0.38);
     const fApre = lingR + Math.max(2, Math.round(FH * 0.12));   // dove il davanti si stacca dal dorso
@@ -284,6 +286,7 @@ void main(){
     }
     // il collegamento al GitHub sta esattamente sopra la cartella e il suo nome; la luce calda dietro, nel mezzo del fuoco
     if (cartella) Object.assign(cartella.style, { display: 'block', left: `${tela.offsetLeft + fx0 * cw}px`, top: `${tela.offsetTop + fy0 * ch}px`, width: `${FW * cw}px`, height: `${(rNome + 1 - fy0) * ch}px` });
+    palco.style.setProperty('--mcp-link-y', `${tela.offsetTop + (rNome + 1) * ch}px`);
     if (aura) aura.style.top = `${tela.offsetTop + (fy0 + FH * 0.45) * ch}px`;
   };
 
