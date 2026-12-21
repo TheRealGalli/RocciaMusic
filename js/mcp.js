@@ -3,7 +3,7 @@
    buio (braci, il contorno a puntini, un fronte bianco che la scrive) e poi prende fuoco: le lingue nascono dal suo
    bordo basso e salgono intorno e dietro. La cartella non si consuma: resta blu, col bordo che si scalda. È il link
    al GitHub dell'MCP; sotto il puntatore, col focus o al tocco il fuoco divampa. Sotto la cartella, appena sotto il
-   fuoco, si scrive il suo nome (Roccia Music MCP), come sul Mac: la cartella si clicca solo quando il nome c'è.
+   fuoco, si scrive il suo nome (Roccia MCP), come sul Mac: la cartella si clicca solo quando il nome c'è.
    Tutto è guidato dallo scorrimento e reversibile: scorrendo il fuoco cresce, risalendo si spegne e la cartella torna
    in braci. Il fuoco vive anche a scorrimento fermo.
    Stesso linguaggio ASCII di RocciaKarats.com e RocciaTech.com: rampa, celle, fronte bianco, sfarfallio.
@@ -26,7 +26,7 @@
 
   // ---------- segni, colori, tempi
   const RAMPA = ' .·:-=+*1R#E%0@';                          // dal vuoto al pieno, la stessa di Karats
-  const NOME = 'Roccia Music MCP';                          // il nome sotto la cartella
+  const NOME = 'Roccia MCP';                          // il nome sotto la cartella
   const SEGNI = [...new Set([...RAMPA, ...'/\\|_^~\'!', ...NOME, '█'])];   // poi: lingue, fumo, scintille, il nome e il cursore
   const IDX = new Map(SEGNI.map((c, i) => [c, i]));
   const g = (c) => IDX.get(c) || 0;

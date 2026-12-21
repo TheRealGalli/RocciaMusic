@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://www.rocciamusic.com"><img src="https://img.shields.io/badge/RocciaMusic.com-2bb24c?style=for-the-badge&logo=applemusic&logoColor=white" alt="RocciaMusic.com"></a>
   <a href="https://github.com/TheRealGalli"><img src="https://img.shields.io/badge/part%20of-Roccia%20Industries-2bb24c?style=for-the-badge&logo=github&logoColor=white" alt="Part of Roccia Industries"></a>
-  <a href="https://github.com/TheRealGalli/rocciamusic-mcp"><img src="https://img.shields.io/badge/Roccia%20Music%20MCP-free-111111?style=for-the-badge&logo=github&logoColor=white" alt="Roccia Music MCP: free"></a>
+  <a href="https://github.com/TheRealGalli/roccia-mcp"><img src="https://img.shields.io/badge/Roccia%20MCP-free-111111?style=for-the-badge&logo=github&logoColor=white" alt="Roccia MCP: free"></a>
 </p>
 
 <h3 align="center">🎵 Kingdoms fall. Records spin forever.</h3>
@@ -33,15 +33,15 @@ is still sealed, titles scrambling until it drops.
 - **Download the MP3.** Every track has its own download link.
 - **Original beats are marked.** Every song is unreleased; the "Beat inedito" tag tells you the beat is ours too.
 
-### ⚔️ Roccia Music MCP: make your own, for free
+### ⚔️ Roccia MCP: make your own, for free
 
 Music is eternal only if everyone gets to make it. So we gave the method away.
 
-**[Roccia Music MCP](https://github.com/TheRealGalli/rocciamusic-mcp)** is a free, open-source MCP server: give your AI
+**[Roccia MCP](https://github.com/TheRealGalli/roccia-mcp)** is a free, open-source MCP server: give your AI
 the link and it produces real, mixed and mastered music through code. Beats, full songs, film and game scores, sound
 design. Thousands of free sounds, real instruments, genre guides, and an engine that renders, measures and fixes.
 
-> **https://github.com/TheRealGalli/rocciamusic-mcp: install this and make me a beat.**
+> **https://github.com/TheRealGalli/roccia-mcp: install this and make me a beat.**
 
 That's the whole manual. It lives at the bottom of RocciaMusic.com too: scroll to the end, watch the folder catch
 fire, click it.
@@ -54,7 +54,7 @@ fire, click it.
 [💎 RocciaKarats](https://github.com/TheRealGalli/RocciaKarats) ·
 [🧪 RocciaElixir](https://github.com/TheRealGalli/RocciaElixir) ·
 [⚙️ RocciaTech](https://github.com/TheRealGalli/RocciaTech) ·
-[🤖 Roccia Music MCP](https://github.com/TheRealGalli/rocciamusic-mcp)
+[🤖 Roccia MCP](https://github.com/TheRealGalli/roccia-mcp)
 
 Follow the sound on [Instagram](https://www.instagram.com/therealgallo.recs/).
 
@@ -102,7 +102,7 @@ scene on one canvas. A blue Mac-style folder forms out of embers (a dotted outli
 front that writes it), then catches fire: tongues of flame rise from its bottom edge around and behind it, with sparks
 and a little smoke, while the folder stays whole and blue with its edges glowing. The fire keeps moving when the
 scroll stops and flares under the pointer or on focus; scrolling back up puts it out and the folder falls back into
-embers. Under the folder, just below the fire, its name (Roccia Music MCP) types itself out like a Mac file label;
+embers. Under the folder, just below the fire, its name (Roccia MCP) types itself out like a Mac file label;
 the folder is the link to the GitHub repository and is clickable only once the name is written. Reduced motion shows the folder, still. Drawing is WebGL: the grid (glyph, colour and
 opacity of every cell) is uploaded as one small texture and a single draw call paints the whole canvas, sampling a
 glyph atlas; without WebGL it falls back to one `drawImage` per cell. On large screens the characters grow so the grid
