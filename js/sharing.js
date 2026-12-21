@@ -32,30 +32,23 @@
   };
 
   items.forEach((item) => {
-    const versionId = () => item.dataset.activeVersion || item.dataset.trackId;
-    const trackTitle = () => item.dataset.title || item.querySelector('.track-title').textContent.trim();
+    const id = item.dataset.trackId;
+    const title = item.dataset.title || item.querySelector('.track-title').textContent.trim();
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'track-share-btn';
+    button.setAttribute('aria-label', `Condividi ${title}`);
     button.title = 'Condividi traccia';
     button.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>';
+    const source = item.querySelector('.track-source')?.content.querySelector('audio')?.getAttribute('src');
     const actions = document.createElement('div');
     actions.className = 'track-actions';
-    const download = document.createElement('a');
-    const syncVersion = () => {
-      const title = trackTitle();
-      const active = item.querySelector('.version-card.is-front') || item;
-      const source = active.querySelector('.track-source')?.content.querySelector('audio')?.getAttribute('src');
-      button.setAttribute('aria-label', `Condividi ${title}`);
-      if (!source) return;
+    if (source) {
+      const download = document.createElement('a');
+      download.className = 'track-download-btn';
       download.href = source;
       download.download = decodeURIComponent(new URL(source, siteRoot).pathname.split('/').pop());
       download.setAttribute('aria-label', `Scarica ${title} in MP3`);
-    };
-    syncVersion();
-    item.addEventListener('rocciamusic:version', syncVersion);
-    if (download.hasAttribute('href')) {
-      download.className = 'track-download-btn';
       download.title = 'Scarica MP3';
       download.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>';
       download.addEventListener('click', (event) => event.stopPropagation());
@@ -72,8 +65,7 @@
       sharing = true;
       button.disabled = true;
       feedback.hidden = true;
-      const url = trackURL(versionId());
-      const title = trackTitle();
+      const url = trackURL(id);
       try {
         if (typeof navigator.share === 'function') {
           // Called directly during the tap: just the URL and title, no files or extra menu.
@@ -93,7 +85,7 @@
   // Only a valid incoming track link requests playback. Ordinary visits are unchanged.
   const address = new URL(window.location.href);
   const incoming = address.searchParams.get('track');
-  const target = items.find((item) => (item.dataset.activeVersion || item.dataset.trackId) === incoming);
+  const target = items.find((item) => item.dataset.trackId === incoming);
   if (!target) return;
   const audio = document.getElementById('music-audio');
   const play = target.querySelector('.track-play-btn');
