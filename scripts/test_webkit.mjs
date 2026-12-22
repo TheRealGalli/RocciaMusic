@@ -75,6 +75,19 @@ try {
   });
   const home = `http://127.0.0.1:${port}/`;
   await page.goto(home);
+  await page.evaluate(() => document.fonts.ready);
+  const phone = page.viewportSize();
+  for (const width of [320, 360, 390, 402, 430, 640]) {
+    await page.setViewportSize({ ...phone, width });
+    const tops = await page.locator('.giradischi-grid .track-player').evaluateAll(
+      players => players.map(player => player.getBoundingClientRect().top)
+    );
+    assert.equal(tops.length, 24);
+    for (let i = 1; i < tops.length; i += 2) {
+      assert.ok(Math.abs(tops[i] - tops[i - 1]) < 1, `Players ${i} and ${i + 1} aligned at ${width}px`);
+    }
+  }
+  await page.setViewportSize(phone);
   const playable = page.locator('.giradischi-item:not([data-unreleased])');
   assert.equal(await page.locator('.track-share-btn').count(), await playable.count());
   assert.equal(await page.locator('audio').count(), 1);

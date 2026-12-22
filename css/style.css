@@ -377,18 +377,33 @@ a{color:inherit}
   .site-header .container{ min-height:52px }
   .site-title{ font-size: 16px }
   .giradischi-section{ padding: 24px 0 60px 0 }
-  .giradischi-grid{ gap: 36px 12px }
+  .giradischi-grid{ gap: 0 12px }
+  .giradischi-item:nth-child(n+3) { margin-top: 36px; }
+  /* Share cover, number, title, player and optional badge rows across each pair. */
+  @supports (grid-template-rows: subgrid) {
+    .giradischi-item {
+      contain: style; /* Layout containment would isolate the shared rows. */
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      align-self: stretch;
+      justify-items: center;
+    }
+    .giradischi-item .track-title { align-self: end; }
+  }
   .giradischi-vinyl-wrap{ max-width: 175px }
   .track-title {
     font-size: 0.85rem;
     letter-spacing: 0.04em;
     margin: 12px 0 8px 0;
     line-height: 1.25;
-    min-height: calc(0.85rem * 1.25 * 2); /* always reserve 2 lines on mobile */
+    min-height: 3.75em; /* Three lines at 1.25, including on older mobile browsers. */
+    min-height: 3lh;
     display: flex;
     align-items: flex-end;
     justify-content: center;
   }
+  .track-title[data-alt-title] { align-items: end; }
   .track-player {
     padding: 5px 10px 5px 6px;
     gap: 8px;
