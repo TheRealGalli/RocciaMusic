@@ -485,7 +485,19 @@ a{color:inherit}
 /* Phone: the card is ~166px wide and the row holds download + share, so the tag moves to the left edge and shrinks. */
 @media (max-width: 640px) { .beat-tags { right:auto; left:0; font-size:8.5px; letter-spacing:.08em; } .beat-label { gap:5px; padding:0 7px; min-height:26px; } .beat-tags { top:9px; } .beat-label i { width:5px; height:5px; } }
 .cipher-title { display:inline-block; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; width:6.5ch; font-size:.95em; white-space:nowrap; }
-.track-unavailable, .track-badge { margin:9px 0 0; color:#999; font-size:.65rem; text-align:center; letter-spacing:.16em; text-transform:uppercase; }
+.track-badge {
+  padding: 9px 10px 12px;
+  margin-bottom: -12px;
+  color: #62B8F2;
+  font-size: .65rem;
+  text-align: center;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.track-badge:is(:hover, :focus-visible) { color: #9BD7FF; text-decoration: underline; }
+.track-badge:focus-visible { outline: 2px solid #62B8F2; outline-offset: -3px; }
 .track-play-btn:disabled { cursor:default; }
 .track-player-unreleased .track-progress-bar { cursor:default; height:6px; background:rgba(255,255,255,.1); }
 .track-time-display { color:#aaa; }
