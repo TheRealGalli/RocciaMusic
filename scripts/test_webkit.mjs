@@ -169,7 +169,18 @@ try {
     document.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
   const deck = page.locator('.version-deck');
-  const flip = () => deck.locator('.version-card:not(.is-front)').evaluate(button => button.click());
+  const flip = async () => {
+    const [before, after] = await deck.evaluate(group => {
+      const player = group.parentElement.querySelector('.track-player');
+      const offset = () => player.getBoundingClientRect().top - group.getBoundingClientRect().top;
+      const start = offset();
+      group.querySelector('.version-card:not(.is-front)').click();
+      return [start, offset()];
+    });
+    assert.equal(after, before, 'Switching versions keeps playback controls in place');
+    assert.equal(await deck.locator('.is-front img').evaluate(img => getComputedStyle(img).filter), 'none',
+      'The front cover must not cast its playback glow onto the rear cover');
+  };
   const transport = action => page.evaluate(action => window.__mediaHandlers[action](), action);
   await page.locator('[data-track-id="inedito-08"] .track-play-btn').click();
   await waitForSong('inedito-08');

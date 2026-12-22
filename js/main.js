@@ -392,7 +392,11 @@
     const showVersion = () => {
       if (track.card) {
         item.dataset.activeVersion = track.id;
-        item.querySelector('.track-title').textContent = track.title;
+        const title = item.querySelector('.track-title');
+        const label = document.createElement('span');
+        label.textContent = track.title;
+        title.replaceChildren(label);
+        title.dataset.altTitle = versions.find(version => version !== track)?.title || '';
         for (const version of versions) {
           version.card.classList.toggle('is-front', version === track);
           if (version !== track) {
@@ -427,7 +431,6 @@
         }
         if (!active && wantsPlayback) prefetchNext();
         showVersion();
-        item.querySelector('.version-deck').classList.add('has-swapped');
       }));
     } else {
       item.querySelector('.giradischi-vinyl-wrap')?.addEventListener('click', toggle);

@@ -155,19 +155,35 @@ a{color:inherit}
   transition: filter 0.35s ease, transform 0.35s ease;
   display: block;
 }
-.giradischi-item.is-playing .giradischi-img {
+.giradischi-item.is-playing .giradischi-vinyl-wrap > .giradischi-img {
   filter: drop-shadow(0 0 22px rgba(230, 0, 30, 1)) drop-shadow(0 0 45px rgba(200, 0, 0, 0.8)) drop-shadow(0 0 80px rgba(160, 0, 0, 0.5));
 }
 /* Symmetric offsets leave one third of the rear disc exposed on the left. */
 .version-deck {
-  overflow: clip;
-  overflow-clip-margin: 12px;
   isolation: isolate;
   --front: translate(-33.333%, -50%);
   --back: translate(-66.667%, -50%);
 }
+/* Light the pair from behind. Only the artwork margins are clipped, never the glow. */
+.version-deck::before {
+  content: "";
+  position: absolute;
+  inset: 13% 4%;
+  border-radius: 100vmax;
+  pointer-events: none;
+  color: #e6001e;
+  background: currentColor;
+  box-shadow: 0 0 38px currentColor;
+  filter: blur(clamp(8px, 2vw, 16px));
+  opacity: 0;
+  transition: opacity .25s ease, color .25s ease;
+}
+.is-playing .version-deck::before { opacity: .8; }
+[data-active-version="superpersona-sigillo-multiversal"] .version-deck::before { color: #098447; }
 .version-card {
   position: absolute;
+  overflow: clip;
+  -webkit-tap-highlight-color: transparent;
   top: 50%;
   left: 50%;
   appearance: none;
@@ -183,9 +199,9 @@ a{color:inherit}
   z-index: 0;
 }
 .version-card.is-front { transform: var(--front); z-index: 1; }
-.version-card:focus-visible { outline: 2px solid #ffc271; outline-offset: 3px; }
+.version-card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* Match visible diameters and centers despite the transparent margins in each source. */
-.version-card .giradischi-img { pointer-events: none; }
+.version-card .giradischi-img { pointer-events: none; filter: none; transition: none; }
 .version-card[data-version="superpersona-sigillo"] {
   --art-scale: 1.264;
   --art-x: .18%;
@@ -196,56 +212,6 @@ a{color:inherit}
   --art-x: .44%;
 }
 .version-deck .version-card:not(.is-front) .giradischi-img { filter: brightness(.8); }
-.version-deck .version-card:not(.is-front):is(:hover, :focus-visible) .giradischi-img { filter: brightness(1.2); }
-.is-playing .version-card[data-version="superpersona-sigillo-multiversal"].is-front .giradischi-img {
-  filter: drop-shadow(0 0 16px rgba(9, 132, 71, .72));
-}
-/* A flat, rigid shuffle. The sweep follows the incoming edge only. */
-@media (prefers-reduced-motion: no-preference) {
-  .version-deck.has-swapped .version-card {
-    animation: lower-version .56s cubic-bezier(.36, 0, .28, 1);
-  }
-  .version-deck.has-swapped .version-card.is-front {
-    animation-name: lift-version;
-  }
-  .version-deck.has-swapped .is-front::before,
-  .version-deck.has-swapped .is-front::after {
-    content: "";
-    position: absolute;
-    inset: -3%;
-    border-radius: 50%;
-    pointer-events: none;
-    opacity: 0;
-    background: conic-gradient(transparent 27deg, #ffe9ae 30deg, #ff932e 50deg, #ff5b0040 114deg, transparent 181deg);
-    -webkit-mask: radial-gradient(closest-side, transparent 96%, black 98%, transparent);
-    mask: radial-gradient(closest-side, transparent 96%, black 98%, transparent);
-    animation: vinyl-sweep .56s ease-out;
-  }
-  .version-deck.has-swapped .is-front::after {
-    inset: -5%;
-    animation-delay: 50ms;
-    background: conic-gradient(transparent 50deg, #ffbe6d99 54deg, transparent 122deg);
-  }
-  @keyframes vinyl-sweep {
-    0% { opacity: 0; transform: rotate(95deg); }
-    38% { opacity: 1; }
-    100% { opacity: 0; transform: rotate(-80deg); }
-  }
-  @keyframes lift-version {
-    0% { transform: var(--back); z-index: 0; }
-    36% { transform: translate(-72%, -50%); z-index: 0; }
-    40% { z-index: 1; }
-    81% { transform: translate(-31%, -50%); }
-    100% { transform: var(--front); z-index: 1; }
-  }
-  @keyframes lower-version {
-    0% { transform: var(--front); z-index: 1; }
-    36% { transform: translate(-28%, -50%); z-index: 1; }
-    40% { z-index: 0; }
-    81% { transform: translate(-69%, -50%); }
-    100% { transform: var(--back); z-index: 0; }
-  }
-}
 
 /* Anchor the rectangular deck, independently of horns and other decoration. */
 .giradischi-item[data-track-id="models-intro"] {
@@ -276,6 +242,11 @@ a{color:inherit}
   align-items: flex-end;
   justify-content: center;
 }
+/* Let both titles determine the row height so the controls stay still on a swap. */
+.track-title[data-alt-title] { display: grid; width: 100%; align-items: center; }
+.track-title[data-alt-title] span,
+.track-title[data-alt-title]::before { grid-area: 1 / 1; }
+.track-title[data-alt-title]::before { content: attr(data-alt-title); visibility: hidden; }
 .giradischi-item.is-playing .track-title {
   color: #ffffff;
   text-shadow: 0 0 12px rgba(230, 0, 30, 0.7);
@@ -438,7 +409,7 @@ a{color:inherit}
   .hero-content { background: rgba(0, 0, 0, 0.65); }
   .track-player { background: #121216; }
   .giradischi-img { filter: none; transition: none; }
-  .giradischi-item.is-playing .giradischi-img { filter: drop-shadow(0 0 16px rgba(230, 0, 30, .85)); }
+  .giradischi-item.is-playing .giradischi-vinyl-wrap > .giradischi-img { filter: drop-shadow(0 0 16px rgba(230, 0, 30, .85)); }
 }
 
 /* FOOTER */
